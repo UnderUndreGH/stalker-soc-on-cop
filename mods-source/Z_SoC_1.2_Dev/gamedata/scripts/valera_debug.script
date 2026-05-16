@@ -1,0 +1,20 @@
+--[[
+    VALERA DEBUG SYSTEM
+    Просто выводит сообщение при старте игры, чтобы мы знали, 
+    что твоя папка с модом подключилась правильно.
+]]
+
+function on_game_start()
+    RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+end
+
+function actor_on_first_update()
+    -- Выводим сообщение на экран (в чат или внизу)
+    local msg = "VALERA CORE: ACTIVE. SYSTEM STABLE."
+    
+    -- Отправляем в лог
+    printf(msg)
+    
+    -- Отправляем игроку в новости (снизу слева)
+    news_manager.send_tip(db.actor, msg, nil, "freedom", 10000)
+end

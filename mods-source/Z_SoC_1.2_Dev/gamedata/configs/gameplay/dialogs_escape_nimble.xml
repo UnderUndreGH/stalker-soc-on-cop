@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<game_dialogs>
+    <!-- 
+        VALERA SYSTEM: ЗАКАЗЫ ШУСТРОГО
+        Файл: gamedata\configs\gameplay\dialogs_escape_nimble.xml
+        
+        ВАЖНО:
+        1. Этот файл должен лежать в папке gameplay.
+        2. Его нужно зарегистрировать в system.ltx в секции [dialogs].
+        3. Сам диалог <actor_dialog>escape_nimble_order</actor_dialog> 
+           нужно прописать в профиль Шустрого (character_desc_escape.xml).
+    -->
+
+    <dialog id="escape_nimble_order">
+        <!-- Фраза 0: Актор начинает разговор -->
+        <phrase_list>
+            <phrase id="0">
+                <text>Шустрый, есть дело. Хочу заказать особый ствол или броню.</text>
+                <next>1</next>
+            </phrase>
+            
+            <!-- Фраза 1: Шустрый отвечает -->
+            <phrase id="1">
+                <text>Тише ты. Есть выходы на серьезных людей. Товар эксклюзивный, доставка быстрая, предоплата 100%. Что именно нужно?</text>
+                <next>21</next>
+                <next>22</next>
+                <next>23</next>
+                <next>24</next>
+                <next>99</next>
+            </phrase>
+            
+            <!-- ВЕТКА: ПИСТОЛЕТЫ (3000 RU) -->
+            <phrase id="21">
+                <text>Нужен хороший пистолет для ближнего боя. (3000 RU)</text>
+                <!-- Проверка: есть ли деньги -->
+                <precondition>shustriy.can_order_pistol</precondition>
+                <!-- Действие: забрать деньги, запустить таймер -->
+                <action>shustriy.action_order_pistol</action>
+                <next>30</next>
+            </phrase>
+            
+            <!-- ВЕТКА: ШТУРМОВЫЕ (12000 RU) -->
+            <phrase id="22">
+                <text>Нужна надежная штурмовая винтовка. (12000 RU)</text>
+                <precondition>shustriy.can_order_assault</precondition>
+                <action>shustriy.action_order_assault</action>
+                <next>30</next>
+            </phrase>
+            
+            <!-- ВЕТКА: СНАЙПЕРСКИЕ (20000 RU) -->
+            <phrase id="23">
+                <text>Хочу работать с дистанции. Снайперское есть? (20000 RU)</text>
+                <precondition>shustriy.can_order_sniper</precondition>
+                <action>shustriy.action_order_sniper</action>
+                <next>30</next>
+            </phrase>
+            
+            <!-- ВЕТКА: КОСТЮМЫ (25000 RU) -->
+            <phrase id="24">
+                <text>Нужна хорошая защита. Броня есть? (25000 RU)</text>
+                <precondition>shustriy.can_order_outfit</precondition>
+                <action>shustriy.action_order_outfit</action>
+                <next>30</next>
+            </phrase>
+            
+            <!-- Фраза 30: Успешное завершение заказа -->
+            <phrase id="30">
+                <text>Заказ принят. Деньги ушли курьеру. Как товар будет на месте — я скину координаты или сам маякну на ПДА. Гуляй пока.</text>
+                <action>dialogs.break_dialog</action>
+            </phrase>
+
+            <!-- Фраза 99: Отмена -->
+            <phrase id="99">
+                <text>Дороговато. Я, пожалуй, пойду.</text>
+                <action>dialogs.break_dialog</action>
+            </phrase>
+        </phrase_list>
+    </dialog>
+</game_dialogs>

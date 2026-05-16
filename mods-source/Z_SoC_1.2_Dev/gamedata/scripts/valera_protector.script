@@ -1,0 +1,156 @@
+--[[
+    HUD SOC REPLACEMENT (Valera Edition v10.0 - Stamina Texture)
+    
+    ДИАГНОЗ:
+    Текстура ui_minimap_point имеет собственный цвет (желтый), 
+    поэтому не красится скриптом корректно.
+    
+    ЛЕЧЕНИЕ:
+    Используем "ui_inGame2_stamina_bar". Это градиентная белая полоска.
+    Она идеально подходит для индикаторов и точно реагирует на SetTextureColor.
+]]
+
+local hud_instance = nil
+
+function on_game_start()
+    RegisterScriptCallback("actor_on_net_destroy", actor_on_net_destroy)
+    RegisterScriptCallback("GUI_on_show", update_hud)
+    RegisterScriptCallback("GUI_on_hide", update_hud)
+    
+    -- Задержка чуть больше, чтобы прогрузились текстуры
+    CreateTimeEvent("soc_hud_start", "soc_hud_start", 2.0, function()
+        start_hud()
+        return true
+    end)
+end
+
+function start_hud()
+    if not hud_instance then
+        hud_instance = SoCHUD()
+        get_hud():AddDialogToRender(hud_instance)
+        printf("VALERA HUD: STARTED V10")
+    end
+end
+
+function actor_on_net_destroy()
+    if hud_instance then
+        get_hud():RemoveDialogToRender(hud_instance)
+        hud_instance = nil
+    end
+end
+
+function update_hud()
+    if hud_instance then
+        hud_instance:Update()
+    end
+end
+
+----------------------------------------------------------------------
+-- КЛАСС ОТРИСОВКИ
+----------------------------------------------------------------------
+class "SoCHUD" (CUIScriptWnd)
+
+function SoCHUD:__init() super()
+    -- Координаты блока (Правый нижний угол)
+    local x, y = 830, 620
+    local w, h = 190, 150
+    
+    self:SetWndRect(Frect():set(x, y, w, h))
+    self:SetAutoDelete(true)
+    self:Enable(false) 
+    
+    self.bars = {}
+    
+    local bar_w = 140
+    local bar_h = 10 
+    local gap = 20
+    local start_x = 10
+    local start_y = 10
+
+    -- Цвета (Alpha=255)
+    -- Здоровье (Красный)
+    self:CreateBar("health", start_x, start_y, bar_w, bar_h, GetARGB(255, 255, 50, 50), "HP")
+    -- Броня (Синий)
+    self:CreateBar("armor", start_x, start_y + gap, bar_w, bar_h, GetARGB(255, 50, 50, 255), "ARM")
+    -- Выносливость (Голубой)
+    self:CreateBar("stamina", start_x, start_y + gap*2, bar_w, bar_h, GetARGB(255, 50, 200, 255), "PWR")
+    -- Радиация (Желтый)
+    self:CreateBar("rad", start_x, start_y + gap*3, bar_w, bar_h, GetARGB(255, 255, 200, 50), "RAD")
+end
+
+function SoCHUD:CreateBar(name, x, y, w, h, color, label_text)
+    local t = {}
+    
+    -- === 1. ФОН (Темный) ===
+    t.bg = CUIStatic()
+    t.bg:SetAutoDelete(true)
+    t.bg:SetWndRect(Frect():set(x, y, w, h))
+    t.bg:InitTexture("ui_inGame2_stamina_bar") 
+    t.bg:SetTextureColor(GetARGB(150, 40, 40, 40)) -- Полупрозрачный фон
+    t.bg:SetStretchTexture(true)
+    self:AttachChild(t.bg)
+    
+    
+    -- === 2. ПОЛОСКА (Цветная) ===
+    t.bar = CUIStatic()
+    t.bar:SetAutoDelete(true)
+    t.bar:SetWndRect(Frect():set(x, y, w, h))
+    t.bar:InitTexture("ui_inGame2_stamina_bar")
+    t.bar:SetTextureColor(color)
+    t.bar:SetStretchTexture(true)
+    self:AttachChild(t.bar)
+    
+    
+    -- === 3. ТЕКСТ ===
+    t.txt = CUIStatic()
+    t.txt:SetAutoDelete(true)
+    t.txt:SetWndRect(Frect():set(x, y - 13, w, 15))
+    -- Фон текста полностью прозрачный
+    t.txt:InitTexture("ui_inGame2_stamina_bar") 
+    t.txt:SetTextureColor(GetARGB(0, 0, 0, 0)) 
+    
+    t.txt:TextControl():SetText(label_text)
+    t.txt:TextControl():SetFont(GetFontLetterica16Russian())
+    t.txt:TextControl():SetTextColor(GetARGB(255, 255, 255, 255))
+    
+    self:AttachChild(t.txt)
+    
+    t.max_w = w 
+    t.orig_rect = {x=x, y=y, h=h}
+    self.bars[name] = t
+end
+
+function SoCHUD:Update()
+    if not db.actor then return end
+    
+    local hp = db.actor.health or 1
+    
+    local outfit = db.actor:item_in_slot(7)
+    local armor_val = 0
+    if outfit then armor_val = outfit:condition() end
+    
+    local pwr = db.actor.power or 1
+    local rad = db.actor.radiation or 0
+    
+    self:UpdateBar("health", hp)
+    self:UpdateBar("armor", armor_val)
+    self:UpdateBar("stamina", pwr)
+    self:UpdateBar("rad", rad)
+end
+
+function SoCHUD:UpdateBar(name, percent)
+    local b = self.bars[name]
+    if not b then return end
+    
+    if percent < 0 then percent = 0 end
+    if percent > 1 then percent = 1 end
+    
+    local new_w = math.ceil(b.max_w * percent)
+    
+    if new_w < 1 then 
+        b.bar:Show(false) -- Скрываем, если 0
+    else
+        b.bar:Show(true)
+        b.bar:SetWndRect(Frect():set(b.orig_rect.x, b.orig_rect.y, new_w, b.orig_rect.h))
+    end
+end

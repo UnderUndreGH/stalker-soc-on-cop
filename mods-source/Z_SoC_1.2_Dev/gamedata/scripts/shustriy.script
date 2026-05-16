@@ -1,0 +1,109 @@
+--[[
+    VALERA NIMBLE SYSTEM (v1.2 - CORRECT ID)
+    Автор: Валера
+    
+    Исправлен ID Шустрого на "esc_shustryi" согласно дебаг-данным Anthology.
+]]
+
+-- !!! ВАЖНО: ID из твоего скриншота !!!
+local NIMBLE_ID = "esc_shustryi"
+
+-- Таблица товаров
+local orders_table = {
+    ["pistol"] = { "wpn_desert_eagle_nimble", "wpn_usp_nimble" },
+    ["assault"] = { "wpn_groza_nimble", "wpn_fn2000_nimble", "wpn_g36_nimble" },
+    ["sniper"] = { "wpn_svu_nimble", "wpn_vintorez_nimble" },
+    ["outfit"] = { "cs_heavy_outfit", "scientific_outfit", "exo_outfit" }
+}
+
+-- Цены
+local prices = {
+    ["pistol"] = 3000,
+    ["assault"] = 12000,
+    ["sniper"] = 20000,
+    ["outfit"] = 25000
+}
+
+local wait_time = 3600 -- 1 час игрового времени
+
+function on_game_start()
+    -- Пустышка
+end
+
+----------------------------------------------------------------------
+-- ФУНКЦИИ ПРОВЕРКИ (PRECONDITIONS)
+----------------------------------------------------------------------
+
+function can_order_pistol(first_speaker, second_speaker)
+    return db.actor:money() >= prices["pistol"]
+end
+
+function can_order_assault(first_speaker, second_speaker)
+    return db.actor:money() >= prices["assault"]
+end
+
+function can_order_sniper(first_speaker, second_speaker)
+    return db.actor:money() >= prices["sniper"]
+end
+
+function can_order_outfit(first_speaker, second_speaker)
+    return db.actor:money() >= prices["outfit"]
+end
+
+----------------------------------------------------------------------
+-- ФУНКЦИИ ДЕЙСТВИЯ (ACTIONS)
+----------------------------------------------------------------------
+
+function action_order_pistol(first_speaker, second_speaker)
+    make_order("pistol")
+end
+
+function action_order_assault(first_speaker, second_speaker)
+    make_order("assault")
+end
+
+function action_order_sniper(first_speaker, second_speaker)
+    make_order("sniper")
+end
+
+function action_order_outfit(first_speaker, second_speaker)
+    make_order("outfit")
+end
+
+----------------------------------------------------------------------
+-- ЛОГИКА
+----------------------------------------------------------------------
+
+function make_order(category)
+    local cost = prices[category]
+    db.actor:give_money(-cost)
+    
+    local ev_id = "nimble_order_" .. category
+    
+    -- Удаляем старый таймер, если игрок заказал то же самое повторно
+    RemoveTimeEvent(ev_id, ev_id)
+
+    CreateTimeEvent(ev_id, ev_id, wait_time, function()
+        finish_order(category)
+        return true 
+    end)
+    
+    -- Сообщение от имени сталкера (зеленая иконка)
+    news_manager.send_tip(db.actor, "Шустрый: Заказ принят. Жди сигнала, сталкер.", nil, "stalker", 10000)
+end
+
+function finish_order(category)
+    local items = orders_table[category]
+    if not items then return end
+    
+    local item_to_give = items[math.random(#items)]
+    
+    -- Спавним предмет прямо в инвентарь ГГ (как доставка курьером)
+    alife():create(item_to_give, db.actor:position(), db.actor:level_vertex_id(), db.actor:game_vertex_id(), db.actor:id())
+    
+    -- Сообщение от торговца (синяя иконка)
+    local msg = "Шустрый: Твой заказ прибыл. Проверь рюкзак."
+    news_manager.send_tip(db.actor, msg, nil, "trader", 15000)
+    
+    xr_sound.set_sound_play(db.actor:id(), "pda_news")
+end
