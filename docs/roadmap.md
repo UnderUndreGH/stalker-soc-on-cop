@@ -83,13 +83,13 @@ New-Item -ItemType Junction `
 
 ### Блокеры в текущем коде
 
-| Проблема | Severity |
-|----------|----------|
-| `character_desc_soc_escape.xml` отсутствует — есть только `.backup` → диалог Шустрого не привязан к NPC | 🔴 BLOCKER |
-| `slot_active_7 = false` (outfit) и `slot_active_9 = false` (detector) в нашем `system.ltx` | 🔴 BLOCKER |
-| `valera_debug.script` шумит на каждый старт — прод-код в дебаге | 🟡 |
-| `hud_soc.script.backup` мусором в `scripts/` | 🟢 |
-| `shustriy.script` спавнит ствол через `db.actor` напрямую (нет курьера/тайника) | 🟡 |
+| Проблема | Severity | Статус |
+|----------|----------|--------|
+| `character_desc_soc_escape.xml` отсутствует — есть только `.backup` → диалог Шустрого не привязан к NPC | 🔴 BLOCKER | ✅ F0: восстановлен + зарегистрирован в system.ltx + добавлен `<actor_dialog>escape_nimble_order</actor_dialog>` Шустрому |
+| `slot_active_7 = false` (outfit) и `slot_active_9 = false` (detector) в нашем `system.ltx` | 🟡 | ⏸ Перенесено в Q11 (вероятно намеренная настройка под F3b) |
+| `valera_debug.script` шумит на каждый старт — прод-код в дебаге | 🟡 | ✅ F0: обёрнут через `valera_config.DEV_MODE` (по умолчанию false) |
+| `hud_soc.script.backup` мусором в `scripts/` | 🟢 | ✅ F0: перенесён в `_backup/scripts/` |
+| `shustriy.script` спавнит ствол через `db.actor` напрямую (нет курьера/тайника) | 🟡 | ⏸ Перенесено в F2 (Шустрый 2.0) — это часть UX-полировки заказов |
 
 ---
 
@@ -279,6 +279,7 @@ graph TD
 | **Q8** | Опциональные фичи (F11 меню ТЧ, F12 звук ТЧ) — включать в первую версию или отложить на v1.3? | Влияет на сроки |
 | **Q9** | Контейнеры артефактов — обязательно (как в Anomaly) или опционально через MCM? | F7 |
 | **Q10** | Локализация — только русский (как в ТЗ) или сразу с английским задилом? | F4 и F8 |
+| **Q11** | В `system.ltx` нашего мода `slot_active_7 = false` (outfit) и `slot_active_9 = false` (detector). Это намеренная архитектура под гибридный UI (F3b) или незакрытое изменение? | F0 не трогал эти настройки. Зависит от F3b — если есть план "outfit через кастомный слот" — оставляем; иначе включаем. |
 
 ---
 

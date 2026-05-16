@@ -1,0 +1,31 @@
+--[[
+    VALERA CONFIG
+    Центральная конфигурация мода SoC 1.2.
+
+    Все настройки которые могут понадобиться разработчику в разработке
+    или которые меняются между dev/prod — здесь.
+
+    Использование:
+        if valera_config.DEV_MODE then
+            news_manager.send_tip(db.actor, "DEBUG: что-то", nil, "freedom", 5000)
+        end
+]]
+
+-- Режим разработки. false для релиза.
+-- Влияет на: дебаг-сообщения в HUD, верификационные ассерты, логирование шагов.
+DEV_MODE = false
+
+-- Версия мода. Семвер.
+MOD_VERSION = "0.1.0-dev"
+
+-- Префикс для всех наших логов. Помогает грепать в _appdata_/logs/xray.log.
+LOG_PREFIX = "[VALERA-SOC12]"
+
+-- Хелпер для условного логирования. Возвращает true только в DEV_MODE.
+function log(msg)
+    if DEV_MODE then
+        printf("%s %s", LOG_PREFIX, msg)
+        return true
+    end
+    return false
+end
