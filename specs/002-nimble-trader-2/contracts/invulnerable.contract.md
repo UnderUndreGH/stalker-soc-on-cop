@@ -2,6 +2,7 @@
 
 **Feature**: F2
 **Files**:
+
 - `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_lager_shustryi.ltx` (✏️ EDIT — F1's file)
 - `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/esc_village_shustryi.ltx` (➕ NEW)
 
@@ -67,7 +68,6 @@ invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_ques
 F2 добавляет в `mod_esc_lager_shustryi.ltx` runtime switch через `on_info` внутри активной схемы, чтобы при выдаче info `esc_shustryi_freed` Шустрый переключился на village-логику. **Канонический X-Ray паттерн**: `active = condlist` парсится один раз при bind-е логики и НЕ пере-evaluates при изменении info_portion'ов в рантайме — для runtime-перехода используем `on_info` (см. xr_logic.try_switch_to_another_section). См. [external review gemini-code-assist 2026-05-18](../reviews/gemini.md) F-active-condlist.
 
 ```ini
-; on_info триггерит smart_terrain refresh + scheme switch через action_release_and_migrate
 ![walker@esc_lager_prisoner]
 on_info = {+esc_shustryi_freed} %=shustriy_migration.switch_to_village_logic%
 invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_quest_unique_declined} false, true
@@ -120,6 +120,7 @@ use_text = nil
 ```
 
 **Ключевые поля**:
+
 - `combat_ignore_cond = always` — Шустрый не ввязывается в бой (FR-015)
 - `invulnerable = {...} false, true` — то же условие, что и в lager (симметрия)
 - `trade_enable = true` — стандартный торговец-интерфейс доступен (для базовой торговли, диалог заказов работает отдельно)
@@ -129,7 +130,7 @@ use_text = nil
 
 ## 3. Trade profile (опционально)
 
-Если требуется, чтобы Шустрый имел базовый трейд-инвентарь помимо diaolg-orders, нужно создать `trade_esc_shustryi.ltx` (Anomaly-стандарт trade-конфига). На v1.0 — **OUT OF SCOPE** (см. spec.md Out of Scope: "расширение торговой системы за пределы стволов/брони"). F2 ограничивается диалоговой системой.
+Если требуется, чтобы Шустрый имел базовый трейд-инвентарь помимо dialog-orders, нужно создать `trade_esc_shustryi.ltx` (Anomaly-стандарт trade-конфига). На v1.0 — **OUT OF SCOPE** (см. spec.md Out of Scope: "расширение торговой системы за пределы стволов/брони"). F2 ограничивается диалоговой системой.
 
 ---
 
@@ -141,7 +142,7 @@ use_text = nil
 | captured + АТП зачищен | true (квест не закрыт) | Сидит в плене, готов к freedom-диалогу |
 | relocated + квест available | true | В Деревне Новичков, диалоги доступны |
 | relocated + квест accepted | true | Аналогично, плюс quest-handover диалог |
-| relocated + квест item_delivered | true | Ждёт доставку (виртуально — на самом деле игрок), diaolg-statys |
+| relocated + квест item_delivered | true | Ждёт доставку (виртуально — на самом деле игрок), dialog-status |
 | relocated + квест weapon_received | **false** | Mortal, торговля по-прежнему доступна |
 | relocated + квест declined | **false** | Mortal |
 
@@ -178,4 +179,3 @@ use_text = nil
 - Quick-scan TODO (implement-фаза):
   - Точное имя смарт-террейна Деревни Новичков (`esc_village_3` или эквивалент)
   - Точные waypoint `way_esc_village_trader_walk` / `way_esc_village_trader_look` (либо создать новые в `ways.ltx`)
-  - DLTX-синтаксис для `active = {info} A, B` — подтвердить или адаптировать

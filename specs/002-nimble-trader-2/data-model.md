@@ -18,10 +18,12 @@
 NPC-узел всей фичи. Один экземпляр на сейв.
 
 **Identity**:
+
 - `story_id` (engine-level): `esc_shustryi` (стабильно через игру, привязка через `system.ltx` и `character_desc_*.xml`)
 - `id` (engine-level): runtime numeric ID, выдаётся X-Ray при спавне
 
 **Attributes**:
+
 | Field | Type | Source | Description |
 |-------|------|--------|-------------|
 | `state` | enum | pstor (`nimble.state`) | Текущая фаза: `captured` / `relocated` |
@@ -53,6 +55,7 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 ```
 
 **Invariants**:
+
 - I-1: `state == captured` ⇒ Шустрый в смарт-террейне АТП (`esc_lager_3`)
 - I-2: `state == relocated` ⇒ Шустрый в смарт-террейне Деревни Новичков (`esc_village_3` — точное имя в quick-scan)
 - I-3: Переход `captured → relocated` происходит **только** через action `shustriy_migration.action_release_and_migrate` (триггерится диалогом)
@@ -66,9 +69,11 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 Запись о текущей покупке. До 5 параллельных (по числу категорий, см. EC-3). Не более одной на категорию (FR-004).
 
 **Identity**:
+
 - `id`: `nimble_order_<category>` (например, `nimble_order_pistol`) — derivable from category, гарантирует уникальность
 
 **Attributes**:
+
 | Field | Type | Pstor key | Description |
 |-------|------|-----------|-------------|
 | `category` | enum | implicit (key) | `pistol` / `assault` / `sniper` / `outfit` / `unique` |
@@ -101,13 +106,15 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 ```
 
 **Invariants**:
+
 - I-O1: Не более одного `pending` или `ready_for_pickup` на одну категорию одновременно (enforced by precondition в can_order_*)
 - I-O2: `deadline_at > created_at`, и `deadline_at - created_at == shustriy_config.timers[category]`
 - I-O3: При `status == ready_for_pickup` объект `drop_box_id` существует на карте `drop_level_name`
-- I-O4: При `picked_up` — запись удаляется из pstor И ассоциированный `inventory_box` обязательно освобождается через `alife():release(box_object)` (см. shustriy_dropbox `cleanup_box(box_id)`). Накопление пустых контейнеров в release-сборках запрещено (save-bloat / level-clutter risk; см. [reviews/gemini.md](./reviews/gemini.md) F1).
+- I-O4: При `picked_up` — запись удаляется из pstor И ассоциированный `inventory_box` обязательно освобождается через `alife():release(box_object)` (см. shustriy_dropbox `release_box(box_id)`). Накопление пустых контейнеров в release-сборках запрещено (save-bloat / level-clutter risk; см. [reviews/gemini.md](./reviews/gemini.md) F1).
 
 **Validation rules**:
-- V-O1: `category ∈ {"pistol", "assault", "sniper", "outfit", "unique"}` — иначе reject в `make_order`
+
+- V-O1: `category ∈ {"pistol", "assault", "sniper", "outfit", "unique"}` — иначе reject в `can_order_*` precondition
 - V-O2: `category == "unique"` ⇒ заказ создаётся **только** через `action_complete_quest_handover`, не через денежный диалог
 - V-O3: При создании заказа категории X должно выполняться `not has_active_order(X)` — иначе precondition блокирует
 
@@ -118,9 +125,11 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 Физический тайник в игровом мире, ассоциированный с одним `Order`.
 
 **Identity**:
+
 - `box_id` (engine): runtime numeric ID `inventory_box` объекта
 
 **Attributes**:
+
 | Field | Type | Source | Description |
 |-------|------|--------|-------------|
 | `box_id` | number | engine | Runtime ID |
@@ -147,6 +156,7 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 ```
 
 **Invariants**:
+
 - I-D1: Один DropPoint = один Order (1:1)
 - I-D2: `position` всегда на достижимом для актора level_vertex (FR-005)
 - I-D3: При `looted` — соответствующий Order переходит в `picked_up` и удаляется из pstor
@@ -160,6 +170,7 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 **Identity**: implicit, привязан к Шустрому. В pstor ключи `nimble.quest.*`.
 
 **Attributes**:
+
 | Field | Type | Pstor key | Description |
 |-------|------|-----------|-------------|
 | `state` | enum | `nimble.quest.state` | См. ниже |
@@ -213,6 +224,7 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 ```
 
 **Invariants**:
+
 - I-Q1: `state ∈ {accepted, item_delivered}` ⇒ Шустрый invulnerable (см. I-5)
 - I-Q2: `state == accepted` ⇒ существует `Order` категории `unique` **НЕТ**; `quest_item` существует на `target_level` ИЛИ в инвентаре актора
 - I-Q3: `state == item_delivered` ⇒ `Order` категории `unique` существует со `status=pending`, `deadline_at` совпадает с `nimble.quest.deadline`
@@ -222,6 +234,7 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 - I-Q7: `state == available` доступен только после `shustriy.state == relocated` (FR-020)
 
 **Validation rules**:
+
 - V-Q1: Сдача `target_item` (action_complete_quest_handover) валидна **только** при `state == accepted` и `actor:object(target_item_section) ~= nil` (предмет в инвентаре)
 - V-Q2: Принятие квеста (action_accept_unique_quest) валидно **только** при `state == available` и `shustriy.state == relocated`
 

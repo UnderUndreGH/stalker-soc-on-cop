@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<game_dialogs>
+    <dialog id="escape_nimble_freedom">
+        <phrase_list>
+            <phrase id="0">
+                <text>st_nimble_freedom_0</text>
+                <next>1</next>
+            </phrase>
+            <phrase id="1">
+                <text>st_nimble_freedom_1</text>
+                <next>2</next>
+                <next>3</next>
+            </phrase>
+            <phrase id="2">
+                <text>st_nimble_freedom_2</text>
+                <precondition>shustriy.can_open_freedom_dialog</precondition>
+                <action>shustriy.action_release_and_migrate</action>
+                <next>4</next>
+            </phrase>
+            <phrase id="3">
+                <text>st_nimble_freedom_3</text>
+                <action>dialogs.break_dialog</action>
+            </phrase>
+            <phrase id="4">
+                <text>st_nimble_freedom_4</text>
+                <action>dialogs.break_dialog</action>
+            </phrase>
+        </phrase_list>
+    </dialog>
+</game_dialogs>

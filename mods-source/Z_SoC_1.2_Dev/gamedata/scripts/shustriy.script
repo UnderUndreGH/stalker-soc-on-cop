@@ -1,57 +1,91 @@
---[[
-    VALERA NIMBLE SYSTEM (v1.2 - CORRECT ID)
-    Автор: Валера
-    
-    Исправлен ID Шустрого на "esc_shustryi" согласно дебаг-данным Anthology.
-]]
+local cfg = shustriy_config.config
+local pstor = shustriy_pstor
+local dropbox = shustriy_dropbox
+local migration = shustriy_migration
+local quest = shustriy_quest
 
--- !!! ВАЖНО: ID из твоего скриншота !!!
-local NIMBLE_ID = "esc_shustryi"
-
--- Таблица товаров
-local orders_table = {
-    ["pistol"] = { "wpn_desert_eagle_nimble", "wpn_usp_nimble" },
-    ["assault"] = { "wpn_groza_nimble", "wpn_fn2000_nimble", "wpn_g36_nimble" },
-    ["sniper"] = { "wpn_svu_nimble", "wpn_vintorez_nimble" },
-    ["outfit"] = { "cs_heavy_outfit", "scientific_outfit", "exo_outfit" }
-}
-
--- Цены
-local prices = {
-    ["pistol"] = 3000,
-    ["assault"] = 12000,
-    ["sniper"] = 20000,
-    ["outfit"] = 25000
-}
-
-local wait_time = 3600 -- 1 час игрового времени
+local function game_time_to_seconds()
+    local gt = game.get_game_time()
+    return gt:getY() * 365 * 86400 + gt:getMo() * 30 * 86400 + gt:getD() * 86400 + gt:getH() * 3600 + gt:getM() * 60 + gt:getS()
+end
 
 function on_game_start()
-    -- Пустышка
+    local active = pstor.get_active_orders()
+    if active then
+        for i, order in ipairs(active) do
+            if order.status == "pending" then
+                local remaining = order.deadline - game_time_to_seconds()
+                local ev_id = "nimble_order_" .. order.category
+                RemoveTimeEvent(ev_id, ev_id)
+                if remaining > 0 then
+                    CreateTimeEvent(ev_id, ev_id, remaining, function()
+                        pstor.mark_order_ready(order.category)
+                        local label = order.label or "точке"
+                        if db.actor then
+                            news_manager.send_tip(db.actor, "Шустрый: заказ готов. Забери в " .. label .. ".", nil, "trader", 15000)
+                            xr_sound.set_sound_play(db.actor:id(), "pda_news")
+                        end
+                        return true
+                    end)
+                else
+                    pstor.mark_order_ready(order.category)
+                end
+            end
+        end
+    end
+    if valera_config.DEV_MODE then
+        dropbox.cleanup_empty_boxes()
+    end
 end
 
 ----------------------------------------------------------------------
--- ФУНКЦИИ ПРОВЕРКИ (PRECONDITIONS)
+-- PRECONDITIONS
 ----------------------------------------------------------------------
 
 function can_order_pistol(first_speaker, second_speaker)
-    return db.actor:money() >= prices["pistol"]
+    return not pstor.has_active_order("pistol") and db.actor:money() >= cfg.prices["pistol"]
 end
 
 function can_order_assault(first_speaker, second_speaker)
-    return db.actor:money() >= prices["assault"]
+    return not pstor.has_active_order("assault") and db.actor:money() >= cfg.prices["assault"]
 end
 
 function can_order_sniper(first_speaker, second_speaker)
-    return db.actor:money() >= prices["sniper"]
+    return not pstor.has_active_order("sniper") and db.actor:money() >= cfg.prices["sniper"]
 end
 
 function can_order_outfit(first_speaker, second_speaker)
-    return db.actor:money() >= prices["outfit"]
+    return not pstor.has_active_order("outfit") and db.actor:money() >= cfg.prices["outfit"]
+end
+
+function has_any_active_order(first, second)
+    return pstor.has_any_active_order()
+end
+
+function can_open_freedom_dialog(first, second)
+    return pstor.get_npc_state() == "captured" and db.actor:has_info_portion("esc_kill_bandits_quest_kill")
+end
+
+function can_open_unique_quest(first, second)
+    return pstor.get_npc_state() == "relocated" and pstor.get_quest_state() == "available"
+end
+
+function can_complete_quest_handover(first, second)
+    return pstor.get_quest_state() == "accepted" and db.actor:object("quest_item_shustryi_flash_v1") ~= nil
+end
+
+function is_quest_in_progress(first, second)
+    local state = pstor.get_quest_state()
+    return state == "accepted" or state == "item_delivered"
+end
+
+function is_quest_completed_or_declined(first, second)
+    local state = pstor.get_quest_state()
+    return state == "weapon_received" or state == "declined"
 end
 
 ----------------------------------------------------------------------
--- ФУНКЦИИ ДЕЙСТВИЯ (ACTIONS)
+-- ACTIONS
 ----------------------------------------------------------------------
 
 function action_order_pistol(first_speaker, second_speaker)
@@ -70,40 +104,138 @@ function action_order_outfit(first_speaker, second_speaker)
     make_order("outfit")
 end
 
+function action_remind_coordinates(first, second)
+    local active = pstor.get_active_orders()
+    if not active then return end
+    for i, order in ipairs(active) do
+        if order.status == "pending" or order.status == "ready" then
+            local label = order.label or "точке"
+            local status_text = order.status == "ready" and "готов" or "в пути"
+            news_manager.send_tip(db.actor, "Шустрый: заказ [" .. order.category .. "] — " .. status_text .. ". Забери в " .. label .. ".", nil, "trader", 10000)
+        end
+    end
+end
+
+function action_release_and_migrate(first, second)
+    migration.release_and_migrate()
+end
+
+function action_accept_unique_quest(first, second)
+    quest.accept_quest()
+end
+
+function action_complete_quest_handover(first, second)
+    quest.complete_handover()
+end
+
+function action_decline_unique_quest(first, second)
+    quest.decline_quest()
+end
+
 ----------------------------------------------------------------------
--- ЛОГИКА
+-- CORE ORDER LOGIC
 ----------------------------------------------------------------------
 
 function make_order(category)
-    local cost = prices[category]
-    db.actor:give_money(-cost)
-    
+    if db.actor:money() < cfg.prices[category] then return end
+    db.actor:give_money(-cfg.prices[category])
+    local items = cfg.orders_table[category]
+    local item_name = items[math.random(#items)]
+    local current_level = level.name()
+    local exclude_ids = {}
+    local active = pstor.get_active_orders()
+    if active then
+        for i, order in ipairs(active) do
+            if order.level == current_level then
+                exclude_ids[#exclude_ids + 1] = order.spot_id
+            end
+        end
+    end
+    local drop_spot = dropbox.pick_drop_spot(current_level, exclude_ids)
+    local box_id = dropbox.spawn_drop_box(category, item_name, drop_spot)
+    dropbox.add_map_marker(box_id, cfg.category_labels[category])
+    local game_time = game_time_to_seconds()
+    local deadline = game_time + cfg.timers[category]
+    pstor.create_order(category, item_name, box_id, current_level, drop_spot.label, game_time, deadline, drop_spot.id)
     local ev_id = "nimble_order_" .. category
-    
-    -- Удаляем старый таймер, если игрок заказал то же самое повторно
     RemoveTimeEvent(ev_id, ev_id)
-
-    CreateTimeEvent(ev_id, ev_id, wait_time, function()
-        finish_order(category)
-        return true 
+    CreateTimeEvent(ev_id, ev_id, cfg.timers[category], function()
+        pstor.mark_order_ready(category)
+        local order = pstor.get_order(category)
+        local label = order and order.label or "точке"
+        news_manager.send_tip(db.actor, "Шустрый: заказ готов. Забери в " .. label .. ".", nil, "trader", 15000)
+        xr_sound.set_sound_play(db.actor:id(), "pda_news")
+        return true
     end)
-    
-    -- Сообщение от имени сталкера (зеленая иконка)
-    news_manager.send_tip(db.actor, "Шустрый: Заказ принят. Жди сигнала, сталкер.", nil, "stalker", 10000)
+    news_manager.send_tip(db.actor, "Шустрый: заказ принят. Доставка через " .. cfg.timers[category] .. "с.", nil, "stalker", 10000)
 end
 
-function finish_order(category)
-    local items = orders_table[category]
-    if not items then return end
-    
-    local item_to_give = items[math.random(#items)]
-    
-    -- Спавним предмет прямо в инвентарь ГГ (как доставка курьером)
-    alife():create(item_to_give, db.actor:position(), db.actor:level_vertex_id(), db.actor:game_vertex_id(), db.actor:id())
-    
-    -- Сообщение от торговца (синяя иконка)
-    local msg = "Шустрый: Твой заказ прибыл. Проверь рюкзак."
-    news_manager.send_tip(db.actor, msg, nil, "trader", 15000)
-    
-    xr_sound.set_sound_play(db.actor:id(), "pda_news")
+----------------------------------------------------------------------
+-- DEV_MODE DEBUG COMMANDS (T036)
+-- Gated by valera_config.DEV_F2_VERBOSE. Only active in dev builds.
+-- Invoke from X-Ray console: lua command_name()
+----------------------------------------------------------------------
+
+function valera_pstor_dump_shustriy()
+    if not valera_config.DEV_F2_VERBOSE then return end
+    printf("[DEV][F2] === PSTOR DUMP ===")
+    printf("[DEV][F2] NPC state: %s", tostring(pstor.get_npc_state()))
+    printf("[DEV][F2] Quest state: %s", tostring(pstor.get_quest_state()))
+    local quest_deadline = pstor.get_quest_deadline()
+    printf("[DEV][F2] Quest deadline: %s", quest_deadline and tostring(quest_deadline) or "nil")
+    local active = pstor.get_active_orders()
+    if active then
+        printf("[DEV][F2] Active orders: %d", #active)
+        for i, order in ipairs(active) do
+            printf("[DEV][F2]   [%d] cat=%s item=%s status=%s box_id=%s label=%s level=%s",
+                i,
+                tostring(order.category),
+                tostring(order.item),
+                tostring(order.status),
+                tostring(order.box_id),
+                tostring(order.label),
+                tostring(order.level))
+        end
+    else
+        printf("[DEV][F2] Active orders: none")
+    end
+    if pstor.dump then
+        pstor.dump()
+    end
+    printf("[DEV][F2] === END PSTOR DUMP ===")
+end
+
+function valera_force_migrate_shustriy()
+    if not valera_config.DEV_F2_VERBOSE then return end
+    printf("[DEV][F2] Forcing migration: release_and_migrate()")
+    migration.release_and_migrate()
+    printf("[DEV][F2] Migration forced. NPC state should now be 'relocated'.")
+end
+
+function valera_force_quest_complete_shustriy()
+    if not valera_config.DEV_F2_VERBOSE then return end
+    printf("[DEV][F2] Forcing quest completion: giving info 'esc_shustryi_quest_unique_completed'")
+    db.actor:give_info_portion("esc_shustryi_quest_unique_completed")
+    if pstor.set_quest_state then
+        pstor.set_quest_state("weapon_received")
+    end
+    printf("[DEV][F2] Quest forced complete. Quest state should now be 'weapon_received'.")
+end
+
+function valera_clear_all_orders()
+    if not valera_config.DEV_F2_VERBOSE then return end
+    printf("[DEV][F2] Clearing all orders...")
+    local active = pstor.get_active_orders()
+    if active then
+        for i, order in ipairs(active) do
+            local ev_id = "nimble_order_" .. order.category
+            RemoveTimeEvent(ev_id, ev_id)
+            if order.box_id then
+                dropbox.remove_map_marker(order.box_id)
+            end
+            pstor.delete_order(order.category)
+            printf("[DEV][F2]   Cleared: %s (box_id=%s)", order.category, tostring(order.box_id))
+        end
+    end
+    printf("[DEV][F2] All orders cleared. Pstor should be clean.")
 end

@@ -27,6 +27,11 @@
                 <next>23</next>
                 <next>24</next>
                 <next>99</next>
+                <next>40</next>
+                <next>50</next>
+                <next>60</next>
+                <next>70</next>
+                <next>80</next>
             </phrase>
             
             <!-- ВЕТКА: ПИСТОЛЕТЫ (3000 RU) -->
@@ -73,6 +78,85 @@
             <phrase id="99">
                 <text>Дороговато. Я, пожалуй, пойду.</text>
                 <action>dialogs.break_dialog</action>
+            </phrase>
+
+            <!-- F2: Status check branch -->
+            <phrase id="40">
+                <text>st_nimble_status_check</text>
+                <precondition>shustriy.has_any_active_order</precondition>
+                <next>41</next>
+            </phrase>
+            <phrase id="41">
+                <text>st_nimble_status_answer</text>
+                <action>shustriy.action_remind_coordinates</action>
+                <next>42</next>
+            </phrase>
+            <phrase id="42">
+                <text>st_nimble_status_ok</text>
+                <next>1</next>
+            </phrase>
+
+            <!-- F2: Quest branch -->
+            <phrase id="50">
+                <text>st_nimble_quest_offer</text>
+                <precondition>shustriy.can_open_unique_quest</precondition>
+                <next>51</next>
+            </phrase>
+            <phrase id="51">
+                <text>st_nimble_quest_offer_text</text>
+                <next>52</next>
+                <next>53</next>
+            </phrase>
+            <phrase id="52">
+                <text>st_nimble_quest_accept</text>
+                <action>shustriy.action_accept_unique_quest</action>
+                <next>54</next>
+            </phrase>
+            <phrase id="53">
+                <text>st_nimble_quest_decline</text>
+                <action>shustriy.action_decline_unique_quest</action>
+                <next>55</next>
+            </phrase>
+            <phrase id="54">
+                <text>st_nimble_quest_accepted_answer</text>
+            </phrase>
+            <phrase id="55">
+                <text>st_nimble_quest_declined_answer</text>
+            </phrase>
+
+            <!-- F2: Quest handover branch -->
+            <phrase id="60">
+                <text>st_nimble_quest_handover</text>
+                <precondition>shustriy.can_complete_quest_handover</precondition>
+                <next>61</next>
+            </phrase>
+            <phrase id="61">
+                <text>st_nimble_quest_handover_answer</text>
+                <action>shustriy.action_complete_quest_handover</action>
+                <next>62</next>
+            </phrase>
+            <phrase id="62">
+                <text>st_nimble_quest_handover_done</text>
+            </phrase>
+
+            <!-- F2: Quest status check -->
+            <phrase id="70">
+                <text>st_nimble_quest_status</text>
+                <precondition>shustriy.is_quest_in_progress</precondition>
+                <next>71</next>
+            </phrase>
+            <phrase id="71">
+                <text>st_nimble_quest_status_answer</text>
+            </phrase>
+
+            <!-- F2: Quest completed acknowledgement -->
+            <phrase id="80">
+                <text>st_nimble_quest_done</text>
+                <precondition>shustriy.is_quest_completed_or_declined</precondition>
+                <next>81</next>
+            </phrase>
+            <phrase id="81">
+                <text>st_nimble_quest_done_answer</text>
             </phrase>
         </phrase_list>
     </dialog>

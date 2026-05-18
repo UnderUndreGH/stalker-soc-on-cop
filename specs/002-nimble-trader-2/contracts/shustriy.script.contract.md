@@ -153,7 +153,7 @@ config = {
 - INV-D2: `box_id` уникален в рамках сейва; reused IDs не допускаются.
 - INV-D3: При `on_box_use` — если box пуст (item уже подобран ранее, например, через `take_all`), не вызывать `delete_order` повторно.
 - INV-D4: После успешного `delete_order` в `on_box_use` — обязательный `release_box(box_id)` через `alife():release`. Пустые `inventory_box` в release-сборке запрещены (см. data-model.md I-O4).
-- INV-D5: `pick_drop_spot(level, exclude)` фильтрует occupied spots (из `pstor.get_active_orders()` где `drop_level == level` и status ∈ {pending, ready_for_pickup}). Если результат пуст для current_level → fallback на `escape` pool с тем же exclude-filter. Если и escape pool exhausted → log error + reject order в `make_order` (UI должен показать "Шустрый: все мои тайники сейчас заняты, забери предыдущий заказ"). См. [reviews/gemini.md](../reviews/gemini.md) F2.
+- INV-D5: `pick_drop_spot(level, exclude)` фильтрует occupied spots (из `pstor.get_active_orders()` где `drop_level == level` и status ∈ {pending, ready_for_pickup}). Если результат пуст для current_level → fallback на `escape` pool с тем же exclude-filter. Если и escape pool exhausted → log error + reject order в `can_order_*` precondition (UI должен показать "Шустрый: все мои тайники сейчас заняты, забери предыдущий заказ"). См. [reviews/gemini.md](../reviews/gemini.md) F2.
 
 ---
 
@@ -213,7 +213,7 @@ config = {
      │
      ├─→ db.actor:give_money(-3000)
      ├─→ item = random(orders_table["pistol"])
-     ├─→ drop_spot = dropbox.pick_drop_spot(level.name())
+     ├─→ drop_spot = dropbox.pick_drop_spot(level.name(), exclude_ids)
      ├─→ box_id = dropbox.spawn_drop_box("pistol", item, drop_spot)
      ├─→ dropbox.add_map_marker(box_id, "пистолет")
      ├─→ pstor.create_order("pistol", item, box_id, level.name(), drop_spot.label, game.get_game_time(), game.get_game_time()+3600)
@@ -232,6 +232,7 @@ config = {
    - on_box_use(box_id) fired
    - dropbox.remove_map_marker(box_id)
    - pstor.delete_order("pistol")
+   - dropbox.release_box(box_id)
    - News tip: "Шустрый: товар получен. Будь здоров."
 
 5. Player can re-order "pistol" again.

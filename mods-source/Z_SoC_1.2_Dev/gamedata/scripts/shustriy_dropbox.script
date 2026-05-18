@@ -1,0 +1,117 @@
+local registered_boxes = {}
+
+function pick_drop_spot(level_name, exclude_spot_ids)
+    local spots = shustriy_config.drop_spots[level_name]
+    if not spots or #spots == 0 then
+        spots = shustriy_config.drop_spots["escape"]
+    end
+
+    local exclude = {}
+    if exclude_spot_ids then
+        for _, id in ipairs(exclude_spot_ids) do
+            exclude[id] = true
+        end
+    end
+
+    local pool = {}
+    for _, spot in ipairs(spots) do
+        if not exclude[spot.id] then
+            table.insert(pool, spot)
+        end
+    end
+
+    if #pool == 0 then
+        spots = shustriy_config.drop_spots["escape"]
+        for _, spot in ipairs(spots) do
+            if not exclude[spot.id] then
+                table.insert(pool, spot)
+            end
+        end
+    end
+
+    if #pool == 0 then
+        return spots[1]
+    end
+
+    return pool[math.random(#pool)]
+end
+
+function spawn_drop_box(category, item_section, drop_spot)
+    local pos = vector():set(drop_spot.pos.x, drop_spot.pos.y, drop_spot.pos.z)
+    local lvid = drop_spot.lvid or 0
+    local gvid = drop_spot.gvid or 0
+
+    if lvid == 0 then
+        lvid = level.vertex_id(pos, 0)
+    end
+    if gvid == 0 then
+        gvid = level.game_vertex_id(pos, 0)
+    end
+
+    local box_se = alife():create("inventory_box", pos, lvid, gvid)
+    if not box_se then return nil end
+
+    local box_id = box_se.id
+
+    alife():create(item_section, pos, lvid, gvid, box_id)
+
+    registered_boxes[box_id] = category
+
+    return box_id
+end
+
+function add_map_marker(box_id, category_label)
+    level.map_add_object_spot(box_id, "primary_object",
+        "Заказ от Шустрого: " .. category_label)
+end
+
+function remove_map_marker(box_id)
+    level.map_remove_object_spot(box_id, "primary_object")
+end
+
+function on_box_use(box_id)
+    local active = shustriy_pstor.get_active_orders()
+    local found_order = nil
+    for _, ord in ipairs(active) do
+        if ord.box_id == box_id then
+            found_order = ord
+            break
+        end
+    end
+
+    if not found_order then return end
+
+    local cat = found_order.category
+    shustriy_pstor.delete_order(cat)
+    remove_map_marker(box_id)
+    CreateTimeEvent("shustriy_box_cleanup", tostring(box_id), 5, function()
+        release_box(box_id)
+        return true
+    end)
+
+    news_manager.send_tip(db.actor, "Шустрый: товар получен", nil, "stalker", 10000)
+
+    if cat == "unique" then
+        if shustriy_quest and shustriy_quest.on_unique_picked_up then
+            shustriy_quest.on_unique_picked_up()
+        end
+    end
+end
+
+function release_box(box_id)
+    local obj = alife():object(box_id)
+    if obj then
+        alife():release(obj, true)
+    end
+    registered_boxes[box_id] = nil
+end
+
+function cleanup_empty_boxes()
+    if not valera_config.DEV_MODE then return end
+    for box_id, cat in pairs(registered_boxes) do
+        local obj = alife():object(box_id)
+        if not obj then
+            registered_boxes[box_id] = nil
+        end
+    end
+end

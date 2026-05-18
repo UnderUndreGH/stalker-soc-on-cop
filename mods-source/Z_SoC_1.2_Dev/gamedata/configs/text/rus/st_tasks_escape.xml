@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<string_table>
+    <string id="esc_shustryi_quest_unique_title">
+        <text>Шустрый: Спецзаказ</text>
+    </string>
+    <string id="esc_shustryi_quest_unique_descr_accepted">
+        <text>Шустрый обещал достать уникальный ствол, но просит сначала забрать у его связного на Свалке некую флешку. Без неё разговора о стволе не будет.</text>
+    </string>
+    <string id="esc_shustryi_quest_unique_descr_find_flash">
+        <text>Связной Шустрого сидит у блокпоста бандитов на Свалке. У него на руках — флешка для Шустрого. Найди связного и забери флешку.</text>
+    </string>
+    <string id="esc_shustryi_quest_unique_descr_delivered">
+        <text>Флешка передана Шустрому. Теперь нужно ждать доставку ствола. Координаты тайника придут на ПДА.</text>
+    </string>
+    <string id="esc_shustryi_quest_unique_descr_wait_delivery">
+        <text>Шустрый организовал доставку. Координаты тайника отмечены на карте.</text>
+    </string>
+    <string id="st_wpn_groza_unique_nimble_v1">
+        <text>СПЕЦЗАКАЗ Шустрого: ОЦ-14</text>
+    </string>
+    <string id="st_wpn_groza_unique_nimble_v1_desc">
+        <text>Тщательно модифицированная «Гроза», заказанная через особые связи Шустрого. Улучшенная точность, сниженная отдача, пониженный износ. На ствольной коробке выгравирована надпись: «За терпение и упорство».</text>
+    </string>
+    <string id="st_quest_item_shustryi_flash_v1">
+        <text>Флешка от связного</text>
+    </string>
+    <string id="st_quest_item_shustryi_flash_v1_desc">
+        <text>Обычная флешка на первый взгляд, но для Шустрого она явно имеет ценность. Связной передал, чтобы передать торговцу.</text>
+    </string>
+</string_table>
