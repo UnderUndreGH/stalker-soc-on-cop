@@ -79,15 +79,12 @@
    - Меняет state в pstor: `captured` → `relocated`
    - Триггерит engine-side teleport NPC в стартовую позицию Деревни Новичков (через `db.storage[npc_id].object:set_default_walk_path()` ИЛИ через `xr_smart_terrain.set_npc_job` с переключением смарт-террейна — конкретный механизм определяется quick-scan в implement-фазе).
 
-2. **Логика после миграции** — DLTX-патч на `esc_lager_shustryi.ltx` добавляет условный exit:
+2. **Логика после миграции** — DLTX-патч на активную схему через `on_info` (канонический X-Ray runtime-switch паттерн; `active = condlist` парсится только при bind, не пере-evaluates при изменении info — см. xr_logic.try_switch_to_another_section):
    ```ini
-   ![logic@esc_lager_shustryi]
-   active = {+esc_shustryi_freed} esc_village@trader, walker@esc_lager_prisoner
-   
-   [esc_village@trader]
-   smart_terrain = esc_village_3   ; TBD точное имя смарт-террейна Деревни Новичков
+   ![walker@esc_lager_prisoner]
+   on_info = {+esc_shustryi_freed} %=shustriy_migration.switch_to_village_logic%
    ```
-   Это переключает Шустрого в новый смарт-террейн.
+   `switch_to_village_logic` — Lua effect-функция, переключающая Шустрого в смарт-террейн Деревни Новичков (точный API — quick-scan: `xr_smart_terrain.set_npc_job` vs прямой load-section). Альтернатива от gemini-review: оставить LTX без условного `active` и переключать смарт-террейн чисто из action `action_release_and_migrate` — но текущий двухслойный подход (info + on_info hook) сохраняет save-load устойчивость.
 
 **Rationale**:
 - Использует нативный X-Ray механизм смарт-террейн перехода. Это **тот же** механизм, которым Anthology переключает NPC между локациями (например, Сидорович, Бармен).
@@ -228,8 +225,10 @@ cost = 0
 Алгоритм выбора:
 1. `current_level = level.name()` актора.
 2. Найти подходящую таблицу `drop_spots[current_level]`.
-3. Случайный выбор из этой таблицы (без повторов в рамках одного заказа).
-4. Если таблица пуста для `current_level` — fallback на `drop_spots["escape"]` (Кордон).
+3. Сформировать `exclude_set` = `spot_id`-ы из `pstor.get_active_orders()` где `drop_level == current_level` и `status ∈ {pending, ready_for_pickup}` (см. [reviews/gemini.md](./reviews/gemini.md) F2 — параллельные заказы не должны попасть на один XYZ, иначе X-Ray physics Z-fighting / explosion).
+4. Случайный выбор из `drop_spots[current_level] \ exclude_set`.
+5. Если результат пуст (все spots заняты на current_level) — fallback на `drop_spots["escape"]` с тем же `exclude_set`.
+6. Если и escape pool exhausted — escalate: `make_order` reject'ит заказ с UX-сообщением "Шустрый: все тайники сейчас заняты, забери что есть".
 
 **Rationale**:
 - Динамический выбор предотвращает однообразие ("опять тот же тайник"), сохраняя контроль над достижимостью (FR-005).

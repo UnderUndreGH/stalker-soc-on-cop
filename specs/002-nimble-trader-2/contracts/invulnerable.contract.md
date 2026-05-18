@@ -64,18 +64,16 @@ invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_ques
 
 ### Migration exit (новый patch)
 
-F2 добавляет в `mod_esc_lager_shustryi.ltx` exit-условие в основной logic, чтобы при выдаче info `esc_shustryi_freed` Шустрый переключился на village-логику:
+F2 добавляет в `mod_esc_lager_shustryi.ltx` runtime switch через `on_info` внутри активной схемы, чтобы при выдаче info `esc_shustryi_freed` Шустрый переключился на village-логику. **Канонический X-Ray паттерн**: `active = condlist` парсится один раз при bind-е логики и НЕ пере-evaluates при изменении info_portion'ов в рантайме — для runtime-перехода используем `on_info` (см. xr_logic.try_switch_to_another_section). См. [external review gemini-code-assist 2026-05-18](../reviews/gemini.md) F-active-condlist.
 
 ```ini
-![logic@esc_lager_shustryi]
-active = {+esc_shustryi_freed} esc_village@trader, walker@esc_lager_prisoner
-
-[esc_village@trader]
-; pseudo-секция — переключает NPC в смарт-террейн Деревни Новичков
-smart_terrain = esc_village_3   ; TBD точное имя — quick-scan
+; on_info триггерит smart_terrain refresh + scheme switch через action_release_and_migrate
+![walker@esc_lager_prisoner]
+on_info = {+esc_shustryi_freed} %=shustriy_migration.switch_to_village_logic%
+invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_quest_unique_declined} false, true
 ```
 
-**Note**: точная DLTX-нотация для `active = {info} sectionA, sectionB` (cond switch) — может потребовать iteration с реальной Anomaly. Quick-scan в implement-фазе.
+`shustriy_migration.switch_to_village_logic` (Lua effect-функция) выполняет engine-side операцию: либо `xr_smart_terrain.set_npc_job` с переключением на смарт-террейн Деревни Новичков (предпочтительно), либо load-section для нового `[walker@esc_village_trader]` из `esc_village_shustryi.ltx`. Точный API — quick-scan в implement-фазе.
 
 ---
 

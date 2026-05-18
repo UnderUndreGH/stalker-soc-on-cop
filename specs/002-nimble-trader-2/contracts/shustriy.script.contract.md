@@ -134,12 +134,13 @@ config = {
 
 | Function                                            | Signature              | Returns         | Description                                                                                                           |
 | --------------------------------------------------- | ---------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `pick_drop_spot(level_name)`                        | `(level_name: string)` | table           | Один из `shustriy_config.drop_spots[level_name]`, либо fallback на `escape`. Случайный выбор.                         |
+| `pick_drop_spot(level_name, exclude_spot_ids)`      | `(level_name: string, exclude_spot_ids: table)` | table           | Один из `shustriy_config.drop_spots[level_name]`, исключая `spot_id`-ы из `exclude_spot_ids` (чтобы две parallel-order'а не упали на один XYZ → physics Z-fighting). Fallback на `escape` pool если current_level пуст. Если оставшийся пул пуст после exclude — escalate (см. INV-D5).                         |
 | `spawn_drop_box(category, item_section, drop_spot)` | `(...)`                | number (box_id) | Создаёт `inventory_box` в `drop_spot.pos`. Внутри ящика спавнит item с `parent_id = box_id`. Возвращает `box_id`.     |
 | `add_map_marker(box_id, category_label)`            | `(...)`                | void            | Вызывает `level.map_add_object_spot(box_id, "primary_object", "Заказ от Шустрого: " .. category_label)`               |
 | `remove_map_marker(box_id)`                         | `(...)`                | void            | Симметрично                                                                                                           |
-| `on_box_use(box_id)`                                | `(box_id)`             | void            | Callback при `actor` use ящика. Маркирует Order(category).status = picked_up, удаляет marker, удаляет Order из pstor. |
-| `cleanup_empty_boxes()`                             | `()`                   | void            | DEV_MODE / once-per-session: удалить inventory_box без content (пустые тайники = мусор).                              |
+| `on_box_use(box_id)`                                | `(box_id)`             | void            | Callback при `actor` use ящика. Маркирует Order(category).status = picked_up, удаляет marker, удаляет Order из pstor, **синхронно вызывает `release_box(box_id)`** (см. INV-D4).                              |
+| `release_box(box_id)`                               | `(box_id)`             | void            | Production-mode cleanup: `alife():release(alife():object(box_id), true)`. Вызывается из `on_box_use` после empty-check. Обязателен в release-сборке (предотвращает save-bloat / level-clutter).             |
+| `cleanup_empty_boxes()`                             | `()`                   | void            | DEV_MODE / on_game_start sweep: проходит по всем story_id-маркированным `shustriy_box_*`, для тех у которых inventory пуст — вызывает `release_box`. Защита от leak-ов при некорректном on_box_use raceconditions. |
 
 ### Engine integration
 
@@ -151,6 +152,8 @@ config = {
 - INV-D1: `spawn_drop_box` атомарен: либо весь tuple (box+item+marker) создан, либо ничего (catch errors, log, retry once).
 - INV-D2: `box_id` уникален в рамках сейва; reused IDs не допускаются.
 - INV-D3: При `on_box_use` — если box пуст (item уже подобран ранее, например, через `take_all`), не вызывать `delete_order` повторно.
+- INV-D4: После успешного `delete_order` в `on_box_use` — обязательный `release_box(box_id)` через `alife():release`. Пустые `inventory_box` в release-сборке запрещены (см. data-model.md I-O4).
+- INV-D5: `pick_drop_spot(level, exclude)` фильтрует occupied spots (из `pstor.get_active_orders()` где `drop_level == level` и status ∈ {pending, ready_for_pickup}). Если результат пуст для current_level → fallback на `escape` pool с тем же exclude-filter. Если и escape pool exhausted → log error + reject order в `make_order` (UI должен показать "Шустрый: все мои тайники сейчас заняты, забери предыдущий заказ"). См. [reviews/gemini.md](../reviews/gemini.md) F2.
 
 ---
 
