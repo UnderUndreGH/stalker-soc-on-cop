@@ -125,6 +125,7 @@
 Все 39 задач имеют story label либо принадлежат фазе Setup / Foundational / Polish. Unmapped задач нет.
 
 **Однако**, ultrathink-pass выявил **отсутствующую задачу**:
+
 - **T012a** (proposed) — Implement `restore_pending_timers()` в on_game_start. Без неё FR-006 incomplete. См. E1.
 
 ---

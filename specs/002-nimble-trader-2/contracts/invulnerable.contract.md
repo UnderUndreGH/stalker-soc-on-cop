@@ -2,6 +2,7 @@
 
 **Feature**: F2
 **Files**:
+
 - `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_lager_shustryi.ltx` (✏️ EDIT — F1's file)
 - `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/esc_village_shustryi.ltx` (➕ NEW)
 
@@ -119,6 +120,7 @@ use_text = nil
 ```
 
 **Ключевые поля**:
+
 - `combat_ignore_cond = always` — Шустрый не ввязывается в бой (FR-015)
 - `invulnerable = {...} false, true` — то же условие, что и в lager (симметрия)
 - `trade_enable = true` — стандартный торговец-интерфейс доступен (для базовой торговли, диалог заказов работает отдельно)
