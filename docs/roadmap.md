@@ -78,7 +78,7 @@ New-Item -ItemType Junction `
 | **Debug ping** | [`mods-source/Z_SoC_1.2_Dev/gamedata/scripts/valera_debug.script`](../mods-source/Z_SoC_1.2_Dev/gamedata/scripts/valera_debug.script) | ✅ Работает |
 | **HUD 4-bar** | [`mods-source/Z_SoC_1.2_Dev/gamedata/scripts/valera_protector.script`](../mods-source/Z_SoC_1.2_Dev/gamedata/scripts/valera_protector.script) | ✅ HP/ARM/PWR/RAD в правом нижнем углу |
 | **Nimble dialog** | [`mods-source/Z_SoC_1.2_Dev/gamedata/configs/gameplay/dialogs_escape_nimble.xml`](../mods-source/Z_SoC_1.2_Dev/gamedata/configs/gameplay/dialogs_escape_nimble.xml) | ✅ Дерево заказов |
-| **Nimble logic** | [`mods-source/Z_SoC_1.2_Dev/gamedata/scripts/shustriy.script`](../mods-source/Z_SoC_1.2_Dev/gamedata/scripts/shustriy.script) | ⚠ Спавнит прямо в инвентарь |
+| **Nimble logic** | [`mods-source/Z_SoC_1.2_Dev/gamedata/scripts/shustriy.script`](../mods-source/Z_SoC_1.2_Dev/gamedata/scripts/shustriy.script) | ✅ F2: delivery через тайник + ПДА, миграция, квест |
 | **Dialog reg** | [`mods-source/Z_SoC_1.2_Dev/gamedata/configs/system.ltx:92`](../mods-source/Z_SoC_1.2_Dev/gamedata/configs/system.ltx) | ✅ Зарегистрирован |
 
 ### Блокеры в текущем коде
@@ -89,7 +89,7 @@ New-Item -ItemType Junction `
 | `slot_active_7 = false` (outfit) и `slot_active_9 = false` (detector) в нашем `system.ltx` | 🟡 | ⏸ Перенесено в Q11 (вероятно намеренная настройка под F3b) |
 | `valera_debug.script` шумит на каждый старт — прод-код в дебаге | 🟡 | ✅ F0: обёрнут через `valera_config.DEV_MODE` (по умолчанию false) |
 | `hud_soc.script.backup` мусором в `scripts/` | 🟢 | ✅ F0: перенесён в `_backup/scripts/` |
-| `shustriy.script` спавнит ствол через `db.actor` напрямую (нет курьера/тайника) | 🟡 | ⏸ Перенесено в F2 (Шустрый 2.0) — это часть UX-полировки заказов |
+| `shustriy.script` спавнит ствол через `db.actor` напрямую (нет курьера/тайника) | 🟡 | ✅ F2: переписан — доставка через `inventory_box` + ПДА-уведомление + drop-spot |
 
 ---
 
@@ -111,7 +111,7 @@ New-Item -ItemType Junction `
 
 | ID | Фича | Сложность | Зависит от | Цель |
 |----|------|-----------|-----------|------|
-| **F2** | Шустрый 2.0 | **M** (3-5д) | F0, F1 | Восстановить `character_desc_soc_escape.xml`, переписать спавн через курьера, миграция Шустрого с АТП в Деревню Новичков, квест на универсальное оружие (поиск чертежей в X-10/тёмная долина → кастомный ствол) |
+| **F2** | Шустрый 2.0 | **M** (3-5д) | F0, F1 | ✅ **Complete** (2026-05-18). Переписан спавн через курьерские тайники (`inventory_box` + ПДА), миграция Шустрого с АТП в Деревню Новичков, квест на уникальное оружие (`wpn_groza_unique_nimble_v1`). См. [`specs/002-nimble-trader-2/`](../specs/002-nimble-trader-2/). |
 
 ### Phase 3 — UI-гибрид (разделён по ТЗ заказчика)
 
@@ -339,7 +339,7 @@ graph TD
 
 - [ ] F0: Z_SoC_1.2_Dev почищен, никакого мусора
 - [ ] F1: Лис, Проводник, Бес, Крот выживают до конца своих квестов
-- [ ] F2: У Шустрого можно заказать ствол → курьер приносит → лор соблюдён
+- [x] F2: У Шустрого можно заказать ствол → курьер приносит → лор соблюдён
 - [ ] F3a-e: UI соответствует мокапам заказчика, работает 16:9/16:10/21:9
 - [ ] F4: Сюжет ТЧ проходим от Сидоровича до ЧАЭС без вылетов
 - [ ] F5: Warfare идёт фоном, сюжетные базы не падают

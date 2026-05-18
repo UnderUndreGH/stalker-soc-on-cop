@@ -166,3 +166,73 @@ function make_order(category)
     end)
     news_manager.send_tip(db.actor, "Шустрый: заказ принят. Доставка через " .. cfg.timers[category] .. "с.", nil, "stalker", 10000)
 end
+
+----------------------------------------------------------------------
+-- DEV_MODE DEBUG COMMANDS (T036)
+-- Gated by valera_config.DEV_F2_VERBOSE. Only active in dev builds.
+-- Invoke from X-Ray console: lua command_name()
+----------------------------------------------------------------------
+
+function valera_pstor_dump_shustriy()
+    if not valera_config.DEV_F2_VERBOSE then return end
+    printf("[DEV][F2] === PSTOR DUMP ===")
+    printf("[DEV][F2] NPC state: %s", tostring(pstor.get_npc_state()))
+    printf("[DEV][F2] Quest state: %s", tostring(pstor.get_quest_state()))
+    local quest_deadline = pstor.get_quest_deadline()
+    printf("[DEV][F2] Quest deadline: %s", quest_deadline and tostring(quest_deadline) or "nil")
+    local active = pstor.get_active_orders()
+    if active then
+        printf("[DEV][F2] Active orders: %d", #active)
+        for i, order in ipairs(active) do
+            printf("[DEV][F2]   [%d] cat=%s item=%s status=%s box_id=%s label=%s level=%s",
+                i,
+                tostring(order.category),
+                tostring(order.item),
+                tostring(order.status),
+                tostring(order.box_id),
+                tostring(order.label),
+                tostring(order.level))
+        end
+    else
+        printf("[DEV][F2] Active orders: none")
+    end
+    if pstor.dump then
+        pstor.dump()
+    end
+    printf("[DEV][F2] === END PSTOR DUMP ===")
+end
+
+function valera_force_migrate_shustriy()
+    if not valera_config.DEV_F2_VERBOSE then return end
+    printf("[DEV][F2] Forcing migration: release_and_migrate()")
+    migration.release_and_migrate()
+    printf("[DEV][F2] Migration forced. NPC state should now be 'relocated'.")
+end
+
+function valera_force_quest_complete_shustriy()
+    if not valera_config.DEV_F2_VERBOSE then return end
+    printf("[DEV][F2] Forcing quest completion: giving info 'esc_shustryi_quest_unique_completed'")
+    give_info("esc_shustryi_quest_unique_completed")
+    if pstor.set_quest_state then
+        pstor.set_quest_state("weapon_received")
+    end
+    printf("[DEV][F2] Quest forced complete. Quest state should now be 'weapon_received'.")
+end
+
+function valera_clear_all_orders()
+    if not valera_config.DEV_F2_VERBOSE then return end
+    printf("[DEV][F2] Clearing all orders...")
+    local active = pstor.get_active_orders()
+    if active then
+        for i, order in ipairs(active) do
+            local ev_id = "nimble_order_" .. order.category
+            RemoveTimeEvent(ev_id, ev_id)
+            if order.box_id then
+                dropbox.remove_map_marker(order.box_id)
+            end
+            pstor.delete_order(order.category)
+            printf("[DEV][F2]   Cleared: %s (box_id=%s)", order.category, tostring(order.box_id))
+        end
+    end
+    printf("[DEV][F2] All orders cleared. Pstor should be clean.")
+end

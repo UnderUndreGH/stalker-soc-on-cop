@@ -104,10 +104,10 @@ NPC-узел всей фичи. Один экземпляр на сейв.
 - I-O1: Не более одного `pending` или `ready_for_pickup` на одну категорию одновременно (enforced by precondition в can_order_*)
 - I-O2: `deadline_at > created_at`, и `deadline_at - created_at == shustriy_config.timers[category]`
 - I-O3: При `status == ready_for_pickup` объект `drop_box_id` существует на карте `drop_level_name`
-- I-O4: При `picked_up` — запись удаляется из pstor И ассоциированный `inventory_box` обязательно освобождается через `alife():release(box_object)` (см. shustriy_dropbox `cleanup_box(box_id)`). Накопление пустых контейнеров в release-сборках запрещено (save-bloat / level-clutter risk; см. [reviews/gemini.md](./reviews/gemini.md) F1).
+- I-O4: При `picked_up` — запись удаляется из pstor И ассоциированный `inventory_box` обязательно освобождается через `alife():release(box_object)` (см. shustriy_dropbox `release_box(box_id)`). Накопление пустых контейнеров в release-сборках запрещено (save-bloat / level-clutter risk; см. [reviews/gemini.md](./reviews/gemini.md) F1).
 
 **Validation rules**:
-- V-O1: `category ∈ {"pistol", "assault", "sniper", "outfit", "unique"}` — иначе reject в `make_order`
+- V-O1: `category ∈ {"pistol", "assault", "sniper", "outfit", "unique"}` — иначе reject в `can_order_*` precondition
 - V-O2: `category == "unique"` ⇒ заказ создаётся **только** через `action_complete_quest_handover`, не через денежный диалог
 - V-O3: При создании заказа категории X должно выполняться `not has_active_order(X)` — иначе precondition блокирует
 
