@@ -4,7 +4,7 @@
 **Target NPC**: `esc_fanat` (Фанат, лидер деревни Новичков)
 **Action**: PATCH existing invulnerable + СОЗДАТЬ новый info_portion
 
-> **Amendment (2026-05-18)**: Добавлен File 4 — второй DLTX patch для simulation-варианта Фаната (`esc_2_12_stalker_fanat`), обнаруженного при code review.
+> **Amendment (2026-05-18)**: Добавлен File B — второй DLTX patch для simulation-варианта Фаната (`esc_2_12_stalker_fanat`), обнаруженного при code review. Output file numbering changed from sequential (1-4) to semantic (A/B/C + Modification) for clarity.
 
 ---
 
@@ -37,7 +37,8 @@ invulnerable = {=is_warfare} false, {!actor_true_enemy} true, false
 
 ## Output contract
 
-**File 1**: `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_fanat.ltx`
+**File A**: `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_fanat.ltx`
+(post-DV respawn variant)
 
 ```ini
 ; ============================================================================
@@ -54,6 +55,49 @@ invulnerable = {+escape_lager_leader_done} false, true
 ![sleeper@sleeper_1]
 invulnerable = {+escape_lager_leader_done} false, true
 ```
+
+**File B**: `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_2_12_stalker_fanat.ltx`
+(simulation variant, активен со старта игры)
+
+```ini
+; ============================================================================
+; F1 PATCH: Фанат (simulation variant) immortal до завершения линии квестов лидера новичков
+; Этот файл патчит esc_2_12_stalker_fanat — simulation-space Фанат, активен со старта игры.
+; Без этого патча Фанат уязвим в Warfare в начале игры.
+; Release condition: +escape_lager_leader_done (тот же info_portion)
+; ============================================================================
+
+![walker@esc_2_12_stalker_fanat]
+invulnerable = {+escape_lager_leader_done} false, true
+
+![walker@surge]
+invulnerable = {+escape_lager_leader_done} false, true
+
+![sleeper@sleeper_1]
+invulnerable = {+escape_lager_leader_done} false, true
+```
+
+**File C**: `mods-source/Z_SoC_1.2_Dev/gamedata/configs/info_portions/info_escape_soc12.xml`
+
+```xml
+<?xml version="1.0" encoding="windows-1251"?>
+<info_portions>
+    <!--
+        info_portion escape_lager_leader_done:
+        - После завершения сюжетной линии Фаната
+        - Выдаётся в F4 (Перенос квестов ТЧ) когда реализована полная цепочка квестов лидера
+        - В F1 — только определение portion, выдача — placeholder через console для тестов
+
+        NB: <action>...</action> в X-Ray принимает ИМЯ Lua-функции, не текст и не LTX-комментарии.
+        Любой текст внутри <action> вызовет engine crash при выдаче info_portion.
+        Поскольку логика выдачи живёт в F4, тут info_portion определяется БЕЗ <action> — только id.
+    -->
+    <info_portion id="escape_lager_leader_done"/>
+</info_portions>
+```
+
+**Modification**: `mods-source/Z_SoC_1.2_Dev/gamedata/configs/system.ltx`
+Append `, info_escape_soc12` to `[info_portions] files` line. No other changes.
 
 **File 2** (modification): `mods-source/Z_SoC_1.2_Dev/gamedata/configs/system.ltx` — append `, info_escape_soc12` to `[info_portions] files` line.
 
@@ -146,6 +190,6 @@ files = info_portions, ..., info_pripyat, info_escape_soc12
 ## Dependencies
 
 - **Read**: `esc_fanat.ltx`, `esc_2_12_stalker_fanat.ltx`
-- **Write**: 3 new files + 1 modification (`system.ltx`)
+- **Write**: Files A, B, C (3 new) + system.ltx modification
 - **Runtime**: AOEngine DLTX
 - **Info portion source**: F1 создаёт сам (release_info_source: F1_NEW)

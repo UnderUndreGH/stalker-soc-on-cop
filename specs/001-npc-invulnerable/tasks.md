@@ -47,7 +47,10 @@
 
 **Independent test**: quickstart.md Test 4 — Warfare включён, 10 минут активной перестрелки в деревне Новичков, Фанат жив.
 
-- [ ] T005 [GAME] [US2] Create DLTX patch `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_fanat.ltx` per [`contracts/esc_fanat.contract.md`](contracts/esc_fanat.contract.md). Override 3 sections via `![section]` syntax: `walker@esc_fanat`, `walker@surge`, `sleeper@sleeper_1`. New invulnerable expression: `{+escape_lager_leader_done} false, true`. Depends on T002+T003 (uses info_portion created there).
+- [ ] T005 [GAME] [US2] Create **two** DLTX patches for Фанат per [`contracts/esc_fanat.contract.md`](contracts/esc_fanat.contract.md):
+  - `mod_esc_fanat.ltx` — post-DV respawn variant, override 3 sections: `walker@esc_fanat`, `walker@surge`, `sleeper@sleeper_1`
+  - `mod_esc_2_12_stalker_fanat.ltx` — simulation variant (active from game start), override 3 sections: `walker@esc_2_12_stalker_fanat`, `walker@surge`, `sleeper@sleeper_1`
+  - Both use expression: `{+escape_lager_leader_done} false, true`. Depends on T002+T003.
 
 ## Phase 5: User Story 3 — Шустрый выживает в плену на АТП [P2]
 
@@ -97,7 +100,7 @@ T008 → T009
 | Lane | Tasks (sequential within lane) | Agent | Start condition | Bottleneck? |
 |------|--------------------------------|-------|------------------|-------------|
 | **Lane 1 (Setup)** | T001 | [SETUP] | At start | — |
-| **Lane 2 (Foundational+Фанат)** | T002 → T003 → T005 | [GAME] | After T001 | ✅ Critical path |
+| **Lane 2 (Foundational+Фанат)** | T002 → T003 → T005 (2 files) | [GAME] | After T001 | ✅ Critical path |
 | **Lane 3 (Лис)** | T004 | [GAME] | After T001 | — |
 | **Lane 4 (Шустрый)** | T006 | [GAME] | After T001 | — |
 | **Lane 5 (Толик)** | T007 | [GAME] | After T001 | — |
@@ -113,7 +116,7 @@ T008 → T009
 | Agent | Task count | Tasks | Notes |
 |-------|-----------|-------|-------|
 | `[SETUP]` | 1 | T001 | Pre-flight sanity check |
-| `[GAME]` | 6 | T002, T003, T004, T005, T006, T007 | Основной body работы: .ltx + .xml файлы для X-Ray |
+| `[GAME]` | 6 | T002, T003, T004, T005 (2 files), T006, T007 | Основной body работы: .ltx + .xml файлы для X-Ray |
 | `[E2E]` | 1 | T008 | Тестинг через запуск Anomaly + новая игра (3-4 часа real time) |
 | `[DOC]` | 1 | T009 | Финализация документации (spec amendments + roadmap update) |
 | **TOTAL** | **9** | — | — |
