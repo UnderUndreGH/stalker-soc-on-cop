@@ -1,0 +1,19 @@
+; ============================================================================
+; F1 PATCH: Лис безусловно immortal до завершения квеста с ним
+; Override Anthology's {=is_warfare} false bypass — мы хотим защиту в любом режиме
+; Release condition: +escape_stalker_done (info_portion из tm_soc_escape.ltx)
+; ============================================================================
+![walker@esc_stalker_fox]
+invulnerable = {+escape_stalker_done} false, true
+
+![remark@esc_stalker_fox]
+invulnerable = {+escape_stalker_done} false, true
+
+![camper@esc_stalker_fox]
+invulnerable = {+escape_stalker_done} false, true
+
+![remark@end_esc_stalker_fox]
+invulnerable = {+escape_stalker_done} false, true
+
+![kamp@esc_stalker_fox]
+invulnerable = {+escape_stalker_done} false, true

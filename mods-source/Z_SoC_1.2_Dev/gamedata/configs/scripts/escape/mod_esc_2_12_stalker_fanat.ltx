@@ -1,0 +1,16 @@
+; ============================================================================
+; F1 PATCH: Фанат (simulation variant) immortal до завершения линии квестов лидера новичков
+; Этот файл патчит esc_2_12_stalker_fanat — Anthology's simulation-space Фанат,
+; активен со старта игры через simulation_escape.ltx / offline_combat_simulator.ltx.
+; esc_fanat.ltx (патчится mod_esc_fanat.ltx) — респавнится только после Тёмной Долины.
+; Без этого патча Фанат уязвим в Warfare в начале игры.
+; Release condition: +escape_lager_leader_done (info_portion из info_escape_soc12.xml)
+; ============================================================================
+![walker@esc_2_12_stalker_fanat]
+invulnerable = {+escape_lager_leader_done} false, true
+
+![walker@surge]
+invulnerable = {+escape_lager_leader_done} false, true
+
+![sleeper@sleeper_1]
+invulnerable = {+escape_lager_leader_done} false, true

@@ -37,13 +37,23 @@ invulnerable = {=is_warfare} false, {!actor_true_enemy} true, false
 
 **Бонус-открытие**: `[wounded@esc_stalker_fox]` секция указывает что Лис может быть в раненом состоянии (101 HP threshold). Это часть запланированного сценария.
 
-### 1.2 Фанат (esc_fanat)
+### 1.2 Фанат (esc_fanat) — **ДВА файла в Anthology**
 
-**File**: `A.N.T.H.O.L.O.G.Y_2.0/mods/[ANT] A.N.T.H.O.L.O.G.Y 2.0/gamedata/configs/scripts/escape/esc_fanat.ltx`
+Anthology содержит **ДВА** Фаната с разными squad-ами:
 
-**Baseline protection**: ✅ ЕСТЬ — та же `{=is_warfare} false, {!actor_true_enemy} true, false` (тот же баг).
+**File 1**: `A.N.T.H.O.L.O.G.Y_2.0/mods/[ANT] A.N.T.H.O.L.O.G.Y 2.0/gamedata/configs/scripts/escape/esc_fanat.ltx`
+- Squad: `esc_fanat_squad`
+- Когда активен: спавнится по `esc_return_from_dv.ltx` — **после возвращения из Тёмной Долины**
+- Baseline protection: ✅ ЕСТЬ — `{=is_warfare} false, {!actor_true_enemy} true, false` (баг)
+- Секции: `[walker@esc_fanat]`, `[walker@surge]`, `[sleeper@sleeper_1]`
 
-**Применено ко всем секциям**: `[walker@esc_fanat]`, `[walker@surge]`, `[sleeper@sleeper_1]`.
+**File 2**: `A.N.T.H.O.L.O.G.Y_2.0/mods/[ANT] A.N.T.H.O.L.O.G.Y 2.0/gamedata/configs/scripts/escape/esc_2_12_stalker_fanat.ltx`
+- Squad: `esc_2_12_stalker_fanat_squad`
+- Когда активен: слушается в `simulation_escape.ltx:9`, `offline_combat_simulator.ltx:479`, task companion в `tm_escape_dynamic.ltx` — **активен со старта игры**
+- Baseline protection: ✅ ЕСТЬ — тот же `{=is_warfare} false, {!actor_true_enemy} true, false` (баг)
+- Секции: `[walker@esc_2_12_stalker_fanat]`, `[walker@surge]`, `[sleeper@sleeper_1]`
+
+**Quick-scan amendment (2026-05-18)**: первоначальный quick-scan упустил File 2 — grep по `*fanat*` не проводился. Обнаружено при code review. **Без патча File 2 Фанат уязвим в Warfare в начале игры.**
 
 ### 1.3 Шустрый (esc_shustryi)
 

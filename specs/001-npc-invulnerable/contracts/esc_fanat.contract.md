@@ -4,18 +4,31 @@
 **Target NPC**: `esc_fanat` (Фанат, лидер деревни Новичков)
 **Action**: PATCH existing invulnerable + СОЗДАТЬ новый info_portion
 
+> **Amendment (2026-05-18)**: Добавлен File 4 — второй DLTX patch для simulation-варианта Фаната (`esc_2_12_stalker_fanat`), обнаруженного при code review.
+
 ---
 
 ## Input contract
 
-**File**: `A.N.T.H.O.L.O.G.Y_2.0/mods/[ANT] A.N.T.H.O.L.O.G.Y 2.0/gamedata/configs/scripts/escape/esc_fanat.ltx`
+Anthology содержит **ДВА** Фаната:
 
-**Existing sections** (must exist):
+**File 1**: `A.N.T.H.O.L.O.G.Y_2.0/mods/[ANT] A.N.T.H.O.L.O.G.Y 2.0/gamedata/configs/scripts/escape/esc_fanat.ltx`
+- Squad: `esc_fanat_squad`, активен после Тёмной Долины
+
+**File 2**: `A.N.T.H.O.L.O.G.Y_2.0/mods/[ANT] A.N.T.H.O.L.O.G.Y 2.0/gamedata/configs/scripts/escape/esc_2_12_stalker_fanat.ltx`
+- Squad: `esc_2_12_stalker_fanat_squad`, активен со старта игры
+
+**Existing sections (File 1)** (must exist):
 - `[walker@esc_fanat]` — line 7
 - `[walker@surge]` — line 20
 - `[sleeper@sleeper_1]` — line 29
 
-**Existing invulnerable** (must match):
+**Existing sections (File 2)** (must exist):
+- `[walker@esc_2_12_stalker_fanat]` — line 4
+- `[walker@surge]` — line 9
+- `[sleeper@sleeper_1]` — line 15
+
+**Existing invulnerable** (both files, must match):
 ```ini
 invulnerable = {=is_warfare} false, {!actor_true_enemy} true, false
 ```
@@ -42,7 +55,29 @@ invulnerable = {+escape_lager_leader_done} false, true
 invulnerable = {+escape_lager_leader_done} false, true
 ```
 
-**File 2**: `mods-source/Z_SoC_1.2_Dev/gamedata/configs/info_portions/info_escape_soc12.xml`
+**File 2** (modification): `mods-source/Z_SoC_1.2_Dev/gamedata/configs/system.ltx` — append `, info_escape_soc12` to `[info_portions] files` line.
+
+**File 3**: `mods-source/Z_SoC_1.2_Dev/gamedata/configs/info_portions/info_escape_soc12.xml` (see separate section below).
+
+**File 4**: `mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_2_12_stalker_fanat.ltx`
+
+```ini
+; ============================================================================
+; F1 PATCH: Фанат (simulation variant) immortal до завершения линии квестов лидера новичков
+; Этот файл патчит esc_2_12_stalker_fanat — simulation-space Фанат, активен со старта игры.
+; Без этого патча Фанат уязвим в Warfare в начале игры.
+; Release condition: +escape_lager_leader_done (тот же info_portion)
+; ============================================================================
+
+![walker@esc_2_12_stalker_fanat]
+invulnerable = {+escape_lager_leader_done} false, true
+
+![walker@surge]
+invulnerable = {+escape_lager_leader_done} false, true
+
+![sleeper@sleeper_1]
+invulnerable = {+escape_lager_leader_done} false, true
+```
 
 ```xml
 <?xml version="1.0" encoding="windows-1251"?>
@@ -74,8 +109,8 @@ files = info_portions, ..., info_pripyat, info_escape_soc12
 
 ## Semantic contract
 
-**Before**: Anthology защищает Фаната, но не в Warfare-режиме.
-**After**: Фанат immortal до получения `+escape_lager_leader_done`.
+**Before**: Anthology защищает обоих Фанатов, но не в Warfare-режиме. Simulation-Фанат (File 2) уязвим со старта игры, post-DV Фанат (File 1) — после Тёмной Долины.
+**After**: Оба Фаната immortal до получения `+escape_lager_leader_done`.
 
 **Note**: в F1 этот info_portion НЕ выдаётся автоматически — только через console для тестирования. В F4 будет добавлен trigger в task_manager или в скриптовый callback "цепочка квестов завершена".
 
@@ -104,13 +139,13 @@ files = info_portions, ..., info_pripyat, info_escape_soc12
 
 ## Rollback
 
-Удалить `mod_esc_fanat.ltx` и `info_escape_soc12.xml`. Откатить добавление в system.ltx.
+Удалить `mod_esc_fanat.ltx`, `mod_esc_2_12_stalker_fanat.ltx` и `info_escape_soc12.xml`. Откатить добавление в system.ltx.
 
 ---
 
 ## Dependencies
 
-- **Read**: `esc_fanat.ltx`
-- **Write**: 2 new files + 1 modification (`system.ltx`)
+- **Read**: `esc_fanat.ltx`, `esc_2_12_stalker_fanat.ltx`
+- **Write**: 3 new files + 1 modification (`system.ltx`)
 - **Runtime**: AOEngine DLTX
 - **Info portion source**: F1 создаёт сам (release_info_source: F1_NEW)
