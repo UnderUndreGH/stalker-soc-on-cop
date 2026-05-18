@@ -4,23 +4,27 @@ local dropbox = shustriy_dropbox
 local migration = shustriy_migration
 local quest = shustriy_quest
 
+local function game_time_to_seconds()
+    local gt = game.get_game_time()
+    return gt:getY() * 365 * 86400 + gt:getMo() * 30 * 86400 + gt:getD() * 86400 + gt:getH() * 3600 + gt:getM() * 60 + gt:getS()
+end
+
 function on_game_start()
     local active = pstor.get_active_orders()
     if active then
         for i, order in ipairs(active) do
             if order.status == "pending" then
-                local remaining = order.deadline - (function()
-                    local gt = game.get_game_time()
-                    return gt:getH() * 3600 + gt:getM() * 60 + gt:getS()
-                end)()
+                local remaining = order.deadline - game_time_to_seconds()
                 local ev_id = "nimble_order_" .. order.category
                 RemoveTimeEvent(ev_id, ev_id)
                 if remaining > 0 then
                     CreateTimeEvent(ev_id, ev_id, remaining, function()
                         pstor.mark_order_ready(order.category)
                         local label = order.label or "точке"
-                        news_manager.send_tip(db.actor, "Шустрый: заказ готов. Забери в " .. label .. ".", nil, "trader", 15000)
-                        xr_sound.set_sound_play(db.actor:id(), "pda_news")
+                        if db.actor then
+                            news_manager.send_tip(db.actor, "Шустрый: заказ готов. Забери в " .. label .. ".", nil, "trader", 15000)
+                            xr_sound.set_sound_play(db.actor:id(), "pda_news")
+                        end
                         return true
                     end)
                 else
@@ -59,7 +63,7 @@ function has_any_active_order(first, second)
 end
 
 function can_open_freedom_dialog(first, second)
-    return pstor.get_npc_state() == "captured" and has_info("esc_kill_bandits_quest_kill")
+    return pstor.get_npc_state() == "captured" and db.actor:has_info_portion("esc_kill_bandits_quest_kill")
 end
 
 function can_open_unique_quest(first, second)
@@ -150,8 +154,7 @@ function make_order(category)
     local drop_spot = dropbox.pick_drop_spot(current_level, exclude_ids)
     local box_id = dropbox.spawn_drop_box(category, item_name, drop_spot)
     dropbox.add_map_marker(box_id, cfg.category_labels[category])
-    local gt = game.get_game_time()
-    local game_time = gt:getH() * 3600 + gt:getM() * 60 + gt:getS()
+    local game_time = game_time_to_seconds()
     local deadline = game_time + cfg.timers[category]
     pstor.create_order(category, item_name, box_id, current_level, drop_spot.label, game_time, deadline, drop_spot.id)
     local ev_id = "nimble_order_" .. category
@@ -212,7 +215,7 @@ end
 function valera_force_quest_complete_shustriy()
     if not valera_config.DEV_F2_VERBOSE then return end
     printf("[DEV][F2] Forcing quest completion: giving info 'esc_shustryi_quest_unique_completed'")
-    give_info("esc_shustryi_quest_unique_completed")
+    db.actor:give_info_portion("esc_shustryi_quest_unique_completed")
     if pstor.set_quest_state then
         pstor.set_quest_state("weapon_received")
     end

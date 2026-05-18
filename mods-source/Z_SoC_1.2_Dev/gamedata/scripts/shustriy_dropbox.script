@@ -84,7 +84,10 @@ function on_box_use(box_id)
     local cat = found_order.category
     shustriy_pstor.delete_order(cat)
     remove_map_marker(box_id)
-    release_box(box_id)
+    CreateTimeEvent("shustriy_box_cleanup", tostring(box_id), 5, function()
+        release_box(box_id)
+        return true
+    end)
 
     news_manager.send_tip(db.actor, "Шустрый: товар получен", nil, "stalker", 10000)
 

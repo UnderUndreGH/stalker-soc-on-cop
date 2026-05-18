@@ -1,11 +1,16 @@
 local pstor = shustriy_pstor
 local cfg = shustriy_config.config
 
+local function game_time_to_seconds()
+    local gt = game.get_game_time()
+    return gt:getY() * 365 * 86400 + gt:getMo() * 30 * 86400 + gt:getD() * 86400 + gt:getH() * 3600 + gt:getM() * 60 + gt:getS()
+end
+
 function accept_quest()
     local state = pstor.get_quest_state()
     if state ~= "available" then return end
     pstor.set_quest_state("accepted")
-    give_info("esc_shustryi_quest_accepted")
+    db.actor:give_info_portion("esc_shustryi_quest_accepted")
     local qt = cfg.quest_target
     local pos = vector():set(qt.pos.x, qt.pos.y, qt.pos.z)
     local lvid = qt.lvid or 0
@@ -29,10 +34,9 @@ function complete_handover()
         db.actor:drop_item(item)
         alife():release(alife():object(item:id()), true)
     end
-    give_info("esc_shustryi_quest_item_delivered")
+    db.actor:give_info_portion("esc_shustryi_quest_item_delivered")
     pstor.set_quest_state("item_delivered")
-    local gt = game.get_game_time()
-    local game_time = gt:getH() * 3600 + gt:getM() * 60 + gt:getS()
+    local game_time = game_time_to_seconds()
     local exclude_ids = {}
     local active = pstor.get_active_orders()
     if active then
@@ -60,7 +64,7 @@ end
 function decline_quest()
     local state = pstor.get_quest_state()
     if state ~= "available" then return end
-    give_info("esc_shustryi_quest_unique_declined")
+    db.actor:give_info_portion("esc_shustryi_quest_unique_declined")
     pstor.set_quest_state("declined")
 end
 
@@ -75,10 +79,18 @@ end
 
 function on_unique_picked_up()
     pstor.set_quest_state("weapon_received")
-    give_info("esc_shustryi_quest_unique_completed")
+    db.actor:give_info_portion("esc_shustryi_quest_unique_completed")
 end
 
 function give_task_marker_garbage(actor, npc, p)
+    -- Find the quest item in the alife simulator
+    for i=1, 65534 do
+        local obj = alife():object(i)
+        if obj and obj:section_name() == "quest_item_shustryi_flash_v1" then
+            level.map_add_object_spot(obj.id, "primary_object", "Флешка Шустрого")
+            return
+        end
+    end
 end
 
 function set_descr_delivered(actor, npc, p)
