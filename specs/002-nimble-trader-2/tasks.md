@@ -11,6 +11,7 @@ description: "Task list for F2 (Шустрый 2.0) with agent routing and depen
 **Tests**: STALKER-mod (X-Ray Lua) не имеет unit-test infrastructure. Тестирование = manual playtest (`[E2E]` tasks), записанный в [quickstart.md](./quickstart.md).
 
 **Organization**: фазы по US-приоритету (P1 → P2 → P3), агенты подобраны под STALKER-мод:
+
 - `[GAME]` (game-developer) — XML/LTX/character_desc/tm-конфиги, asset patches
 - `[BE]` (backend-specialist) — Lua-логика (`*.script`), бизнес-логика мода
 - `[DB]` (database-architect) — pstor schema (data persistence)
@@ -39,7 +40,7 @@ description: "Task list for F2 (Шустрый 2.0) with agent routing and depen
 - [ ] T006 [GAME] Extend `mods-source/Z_SoC_1.2_Dev/gamedata/configs/text/rus/st_dialogs_escape_nimble.xml`: добавить русские строки для phrase IDs 40-81 (orders status + quest) И phrase IDs 0-4 freedom-диалога per [contracts/dialogs.contract.md](./contracts/dialogs.contract.md) §5
 - [ ] T007 [GAME] Create `mods-source/Z_SoC_1.2_Dev/gamedata/configs/gameplay/dialogs_escape_nimble_freedom.xml` с полным контентом диалога освобождения (phrase 0-4) per [contracts/dialogs.contract.md](./contracts/dialogs.contract.md) §2
 - [ ] T008 [GAME] Update `mods-source/Z_SoC_1.2_Dev/gamedata/configs/system.ltx`: зарегистрировать `dialogs_escape_nimble_freedom` в `[dialogs] files=`; добавить story_objects записи `quest_item_shustryi_flash_story` и `shustriy_unique_dropbox_story`; (опц.) зарегистрировать `tm_esc_shustryi_quest` в `[tasks_xrs]` если требуется
-- [ ] T009 [GAME] Quick-scan live-game discovery: через DEV_MODE команды и `xrs_*` debug API получить: точное имя смарт-террейна Деревни Новичков (`esc_village_3` или эквивалент), waypoint paths `way_esc_village_trader_walk/look`, 4-6 координат drop-spots на Кордоне+Свалке (FR-005 — пешая доступность), координату спавна quest_item на Свалке у `gar_smart_terrain_2`, подтвердить существование `wpn_groza_nimble` в Anthology base; записать findings обратно в `shustriy_config.script` (T004) и `esc_village_shustryi.ltx` placeholder (T025)
+- [ ] T009 [GAME] Quick-scan live-game discovery: через DEV_MODE команды и `xrs_*` debug API получить: точное имя смарт-террейна Деревни Новичков (`esc_village_3` или эквивалент), waypoint paths `way_esc_village_trader_walk/look`, 4-6 координат drop-spots на Кордоне+Свалке (FR-005 — пешая доступность), координату спавна quest_item на Свалке у `gar_smart_terrain_2`, подтвердить существование `wpn_groza_nimble` в Anthology base, подтвердить API для `inventory_box` `on_use` callback; записать findings обратно в `shustriy_config.script` (T004) и `esc_village_shustryi.ltx` placeholder (T025)
 
 **Checkpoint Phase 1**: scaffolding ready, registrations in system.ltx, конфиг знает реальные координаты
 
@@ -54,6 +55,7 @@ description: "Task list for F2 (Шустрый 2.0) with agent routing and depen
 - [ ] T010 [DB] Implement `mods-source/Z_SoC_1.2_Dev/gamedata/scripts/shustriy_pstor.script`: pstor schema v1 с packed-string serialization (per [contracts/pstor.contract.md](./contracts/pstor.contract.md) §5 — компактная схема ~300-500 байт); экспортировать `load_state`, `save_state`, `get_npc_state/set_npc_state`, `get_order/has_active_order/has_any_active_order/get_active_orders/create_order/mark_order_ready/delete_order`, `get_quest_state/set_quest_state/get_quest_deadline/set_quest_deadline`, `dump()` (DEV_MODE)
 - [ ] T011 [BE] Implement `mods-source/Z_SoC_1.2_Dev/gamedata/scripts/shustriy_dropbox.script`: `pick_drop_spot(level_name)` (выбор из `shustriy_config.drop_spots`, fallback на `escape`), `spawn_drop_box(category, item_section, drop_spot)` (атомарный `alife():create("inventory_box", pos, ...)` + child item create с parent_id=box), `add_map_marker(box_id, label)` через `level.map_add_object_spot`, `remove_map_marker`, `on_box_use(box_id)` callback skeleton, `cleanup_empty_boxes()` (DEV_MODE) — per [contracts/shustriy.script.contract.md](./contracts/shustriy.script.contract.md) shustriy_dropbox section
 - [ ] T012 [BE] Refactor `mods-source/Z_SoC_1.2_Dev/gamedata/scripts/shustriy.script`: extract существующий `orders_table`/`prices`/`wait_time` в `shustriy_config.script` (импортировать оттуда); заменить direct `alife():create(item, ..., db.actor:id())` в `finish_order` на `shustriy_dropbox.spawn_drop_box` + `pstor.create_order`; добавить `on_game_start` инициализацию pstor (load_state на esc_shustryi binder); сохранить старые `can_order_*/action_order_*` сигнатуры как тонкие фасады для последующего расширения в T013/T014
+- [ ] T012a [BE] Implement timer restoration: в `on_game_start()` проитерироваться по `pstor.get_active_orders()`, и для каждого pending-заказа пересоздать `CreateTimeEvent(...)`, рассчитывая оставшееся время (`deadline - game.get_game_time()`), чтобы таймеры не терялись после save/load
 
 **Checkpoint Phase 2**: persistence + spawn + facade готовы. Phase 3+ unlocked.
 
@@ -68,7 +70,7 @@ description: "Task list for F2 (Шустрый 2.0) with agent routing and depen
 ### Implementation for User Story 1
 
 - [ ] T013 [BE] [US1] Implement `can_order_pistol/assault/sniper/outfit` preconditions в `mods-source/Z_SoC_1.2_Dev/gamedata/scripts/shustriy.script`: первая проверка `not shustriy_pstor.has_active_order(cat)` (FR-004 block дубля), затем `db.actor:money() >= shustriy_config.prices[cat]` per [contracts/shustriy.script.contract.md](./contracts/shustriy.script.contract.md) precondition table
-- [ ] T014 [BE] [US1] Implement `action_order_pistol/assault/sniper/outfit` в `shustriy.script`: общий хелпер `make_order(category)` → списать деньги, выбрать `item = random(orders_table[cat])`, `drop_spot = dropbox.pick_drop_spot(level.name())`, `box_id = dropbox.spawn_drop_box(cat, item, drop_spot)`, `dropbox.add_map_marker(box_id, label)`, `pstor.create_order(cat, item, box_id, level.name(), drop_spot.label, time(), time()+timers[cat])`, `news_manager.send_tip "заказ принят"`, `CreateTimeEvent("nimble_order_"..cat, "ready", timers[cat], finish_order_callback)`
+- [ ] T014 [BE] [US1] Implement `action_order_pistol/assault/sniper/outfit` в `shustriy.script`: общий хелпер `make_order(category)` → списать деньги, выбрать `item = random(orders_table[cat])`, `drop_spot = dropbox.pick_drop_spot(level.name())`, `box_id = dropbox.spawn_drop_box(cat, item, drop_spot)`, `dropbox.add_map_marker(box_id, label)`, `pstor.create_order(cat, item, box_id, level.name(), drop_spot.label, game.get_game_time(), game.get_game_time()+timers[cat])`, `news_manager.send_tip "заказ принят"`, `CreateTimeEvent("nimble_order_"..cat, "ready", timers[cat], finish_order_callback)`
 - [ ] T015 [BE] [US1] Implement `has_any_active_order` precondition + `action_remind_coordinates` в `shustriy.script`: для каждого `order in pstor.get_active_orders()` отправлять `news_manager.send_tip` с шаблоном "Шустрый: твой <label> ждёт в <location>" + `level.map_add_object_spot(box_id, "primary_object", label)` повторно (FR-004 fallback)
 - [ ] T016 [BE] [US1] Implement timer callback `finish_order_for_category(cat)` в `shustriy.script` (вызывается из `CreateTimeEvent` в T014): `pstor.mark_order_ready(cat)`, `news_manager.send_tip "Шустрый: заказ готов. Координаты на ПДА"`, return true для cleanup time event
 - [ ] T017 [BE] [US1] Wire `on_box_use` callback в `shustriy_dropbox.script` через `xr_motivator.on_use_callback` или `bind_inventory_box` (точный API — confirmed by quick-scan T009): при actor opens спавненный inventory_box → определить ассоциированный category (через story_id или taggin), `pstor.delete_order(cat)`, `dropbox.remove_map_marker(box_id)`, `news_manager.send_tip "Шустрый: товар получен"`
@@ -150,7 +152,8 @@ T005 + T007 → T008
 T004 + T009 → T010
 T004 + T009 → T011
 T010 + T011 → T012
-T008 + T012 → T013
+T012 → T012a
+T008 + T012a → T013
 T013 → T014
 T014 → T015
 T014 → T016
@@ -204,7 +207,8 @@ graph LR
     T004 & T009 --> T010
     T004 & T009 --> T011
     T010 & T011 --> T012
-    T008 & T012 --> T013
+    T012 --> T012a
+    T008 & T012a --> T013
     T013 --> T014
     T014 --> T015
     T014 --> T016
@@ -237,25 +241,25 @@ graph LR
 
 ## Parallel Lanes
 
-| Lane | Agent Flow | Tasks | Blocked By |
-|------|-----------|-------|------------|
-| 1 | `[SETUP]` | T001 → T002 → T003 | — |
-| 2 | `[GAME]` config/XML | T005, T006, T007 (parallel after T002) → T008 → ...continues in each US | T002 |
-| 3 | `[GAME]` quick-scan | T009 | T002 |
-| 4 | `[BE]` config | T004 | T002 |
-| 5 | `[DB]` pstor | T010 | T004 + T009 |
-| 6 | `[BE]` foundational | T011 → T012 | T010 (T011 needs T004+T009; T012 needs T010+T011) |
-| 7 | `[BE]` US-1 logic | T013 → T014 → T015 → T016 (parallel after T014), T017 (after T011) | T008 + T012 |
-| 8 | `[E2E]` US-1 | T018 | T013+T014+T015+T016+T017 |
-| 9 | `[GAME]` US-2 assets | T019, T020, T021, T024, T025 (parallel after T018) | T018 |
-| 10 | `[BE]` US-2 logic | T022 → T023 | T018 |
-| 11 | `[E2E]` US-2 | T026 | T019..T025 fan-in |
-| 12 | `[GAME]` US-3 assets | T027, T028, T029, T030 (parallel after T026) | T026 |
-| 13 | `[BE]` US-3 logic | T031 → T032, T033 (parallel after T031), T034 (after T011+T031) | T026 |
-| 14 | `[E2E]` US-3 | T035 | T027..T034 fan-in |
-| 15 | `[BE]` polish | T036 | T035 |
-| 16 | `[E2E]` polish | T037 | T035 |
-| 17 | `[DOC]` | T038 → T039 | T036+T037 |
+| Lane | Agent Flow           | Tasks                                                                   | Blocked By                                        |
+| ---- | -------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |
+| 1    | `[SETUP]`            | T001 → T002 → T003                                                      | —                                                 |
+| 2    | `[GAME]` config/XML  | T005, T006, T007 (parallel after T002) → T008 → ...continues in each US | T002                                              |
+| 3    | `[GAME]` quick-scan  | T009                                                                    | T002                                              |
+| 4    | `[BE]` config        | T004                                                                    | T002                                              |
+| 5    | `[DB]` pstor         | T010                                                                    | T004 + T009                                       |
+| 6    | `[BE]` foundational  | T011 → T012 → T012a                                                     | T010 (T011 needs T004+T009; T012 needs T010+T011) |
+| 7    | `[BE]` US-1 logic    | T013 → T014 → T015 → T016 (parallel after T014), T017 (after T011)      | T008 + T012a                                      |
+| 8    | `[E2E]` US-1         | T018                                                                    | T013+T014+T015+T016+T017                          |
+| 9    | `[GAME]` US-2 assets | T019, T020, T021, T024, T025 (parallel after T018)                      | T018                                              |
+| 10   | `[BE]` US-2 logic    | T022 → T023                                                             | T018                                              |
+| 11   | `[E2E]` US-2         | T026                                                                    | T019..T025 fan-in                                 |
+| 12   | `[GAME]` US-3 assets | T027, T028, T029, T030 (parallel after T026)                            | T026                                              |
+| 13   | `[BE]` US-3 logic    | T031 → T032, T033 (parallel after T031), T034 (after T011+T031)         | T026                                              |
+| 14   | `[E2E]` US-3         | T035                                                                    | T027..T034 fan-in                                 |
+| 15   | `[BE]` polish        | T036                                                                    | T035                                              |
+| 16   | `[E2E]` polish       | T037                                                                    | T035                                              |
+| 17   | `[DOC]`              | T038 → T039                                                             | T036+T037                                         |
 
 **Note**: lanes 9 и 10 (US-2 assets vs US-2 logic) — parallel; lanes 12 и 13 (US-3 assets vs US-3 logic) — parallel. Это даёт ускорение фаз 4 и 5 при наличии нескольких агентов.
 
@@ -263,18 +267,18 @@ graph LR
 
 ## Agent Summary
 
-| Agent | Task Count | Tasks | Can Start After |
-|-------|-----------|-------|-----------------|
-| `[SETUP]` | 3 | T001, T002, T003 | immediately |
-| `[BE]` | 15 | T004, T011, T012, T013, T014, T015, T016, T017, T022, T023, T031, T032, T033, T034, T036 | T002 (T004); T010+T011 (T012); see graph |
-| `[GAME]` | 14 | T005, T006, T007, T008, T009, T019, T020, T021, T024, T025, T027, T028, T029, T030 | T002; see phase gates |
-| `[DB]` | 1 | T010 | T004 + T009 |
-| `[E2E]` | 4 | T018, T026, T035, T037 | end of each phase |
-| `[DOC]` | 2 | T038, T039 | T037 |
+| Agent     | Task Count | Tasks                                                                                           | Can Start After                          |
+| --------- | ---------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `[SETUP]` | 3          | T001, T002, T003                                                                                | immediately                              |
+| `[BE]`    | 16         | T004, T011, T012, T012a, T013, T014, T015, T016, T017, T022, T023, T031, T032, T033, T034, T036 | T002 (T004); T010+T011 (T012); see graph |
+| `[GAME]`  | 14         | T005, T006, T007, T008, T009, T019, T020, T021, T024, T025, T027, T028, T029, T030              | T002; see phase gates                    |
+| `[DB]`    | 1          | T010                                                                                            | T004 + T009                              |
+| `[E2E]`   | 4          | T018, T026, T035, T037                                                                          | end of each phase                        |
+| `[DOC]`   | 2          | T038, T039                                                                                      | T037                                     |
 
-**Total**: 39 tasks
+**Total**: 40 tasks
 
-**Critical Path** (longest dependency chain): T001 → T002 → T009 → T010 → T011 → T012 → T013 → T014 → T015 → T018 → T022 → T023 → T026 → T031 → T033 → T034 → T035 → T036 → T038 → T039 (**20 nodes**)
+**Critical Path** (longest dependency chain): T001 → T002 → T009 → T010 → T011 → T012 → T012a → T013 → T014 → T015 → T018 → T022 → T023 → T026 → T031 → T033 → T034 → T035 → T036 → T038 → T039 (**21 nodes**)
 
 ---
 
@@ -283,7 +287,7 @@ graph LR
 ### MVP First (User Story 1 Only)
 
 1. Complete Phase 1: Setup (T001-T009)
-2. Complete Phase 2: Foundational (T010-T012) — **CRITICAL**, блочит все US
+2. Complete Phase 2: Foundational (T010-T012a) — **CRITICAL**, блочит все US
 3. Complete Phase 3: User Story 1 (T013-T018)
 4. **STOP and VALIDATE**: запустить новую игру, выполнить quickstart §1 sign-off
 5. If pass — MVP можно демонстрировать: лор-обёртка работает, главный блокер v1.0 закрыт
@@ -300,9 +304,9 @@ graph LR
 
 1. Orchestrator completes Phase 1 setup directly (T001-T003 [SETUP]).
 2. После T002 — split parallel lanes:
-   - `[BE]` lane: T004 → (wait T009) → T010 → T011 → T012
+   - `[BE]` lane: T004 → (wait T009) → T010 → T011 → T012 → T012a
    - `[GAME]` lane: T005, T006, T007 параллельно → T008 → T009
-3. После T012 (Phase 2 done) — start US-1 [BE] lane: T013-T017 sequential.
+3. После T012a (Phase 2 done) — start US-1 [BE] lane: T013-T017 sequential.
 4. После T018 (US-1 playtest pass) — fork on US-2:
    - `[GAME]` lane: T019, T024, T025 (parallel)
    - `[GAME]` lane: T020, T021 (parallel)
