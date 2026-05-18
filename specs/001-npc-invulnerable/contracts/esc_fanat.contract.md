@@ -48,13 +48,17 @@ invulnerable = {+escape_lager_leader_done} false, true
 <?xml version="1.0" encoding="windows-1251"?>
 <info_portions>
 
-    <info_portion id="escape_lager_leader_done">
-        <action>
-            ; После завершения сюжетной линии Фаната
-            ; Выдаётся в F4 (Перенос квестов ТЧ) когда implements полная цепочка квестов лидера
-            ; В F1 — только определение portion, выдача — placeholder через console для тестов
-        </action>
-    </info_portion>
+    <!--
+        info_portion escape_lager_leader_done:
+        - После завершения сюжетной линии Фаната
+        - Выдаётся в F4 (Перенос квестов ТЧ) когда реализована полная цепочка квестов лидера
+        - В F1 — только определение portion, выдача — placeholder через console для тестов
+
+        NB: <action>...</action> в X-Ray принимает ИМЯ Lua-функции, не текст и не LTX-комментарии.
+        Любой текст внутри <action> вызовет engine crash при выдаче info_portion.
+        Поскольку логика выдачи живёт в F4, тут info_portion определяется БЕЗ <action> — только id.
+    -->
+    <info_portion id="escape_lager_leader_done"/>
 
 </info_portions>
 ```
