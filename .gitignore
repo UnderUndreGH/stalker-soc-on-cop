@@ -45,3 +45,4 @@ Thumbs.db
 .tmp_unpacked/
 *.tmp
 *.bak.local
+.hermes-prompt.txt

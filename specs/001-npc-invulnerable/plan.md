@@ -73,14 +73,15 @@ mods-source/Z_SoC_1.2_Dev/gamedata/
 │   ├── scripts/
 │   │   └── escape/
 │   │       ├── mod_esc_stalker_fox.ltx        ← NEW: DLTX patch для Лиса
-│   │       ├── mod_esc_fanat.ltx              ← NEW: DLTX patch для Фаната
+│   │       ├── mod_esc_fanat.ltx              ← NEW: DLTX patch для Фаната (post-DV variant)
+│   │       ├── mod_esc_2_12_stalker_fanat.ltx  ← NEW: DLTX patch для Фаната (simulation variant)
 │   │       ├── mod_esc_lager_shustryi.ltx     ← NEW: DLTX patch для Шустрого
 │   │       └── mod_esc_corps_wounded.ltx      ← NEW: DLTX patch для Толика
 │   └── info_portions/
 │       └── info_escape_soc12.xml              ← NEW: новый info portion для Фаната
 ```
 
-**4 NEW файла**, ноль модификаций существующих.
+**5 NEW файлов** (включая 2 варианта Фаната), 1 модификация (`system.ltx`).
 
 ### 2.5 Constitution Check
 
@@ -139,7 +140,7 @@ Phase 1 артефакты:
 Ожидаемая структура `tasks.md` для F1:
 - T-001 [DOMAIN]: Создать `info_escape_soc12.xml` с новым `escape_lager_leader_done` portion
 - T-002 [DOMAIN]: Создать `mod_esc_stalker_fox.ltx` (DLTX patch для Лиса)
-- T-003 [DOMAIN]: Создать `mod_esc_fanat.ltx` (DLTX patch для Фаната)
+- T-003 [DOMAIN]: Создать `mod_esc_fanat.ltx` + `mod_esc_2_12_stalker_fanat.ltx` (DLTX patches для обоих вариантов Фаната)
 - T-004 [DOMAIN]: Создать `mod_esc_lager_shustryi.ltx` (DLTX patch для Шустрого)
 - T-005 [DOMAIN]: Создать `mod_esc_corps_wounded.ltx` (DLTX patch для Толика)
 - T-006 [DOMAIN]: Зарегистрировать новый info_portions файл в `system.ltx [info_portions]`

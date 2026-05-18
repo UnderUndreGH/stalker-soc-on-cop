@@ -93,7 +93,10 @@
 3. Бежать к АТП (esc_smart_terrain_7_11)
 4. **Expected**: Шустрый жив, в позе пленника, диалог `escape_shustryi_start` доступен
 
-### Test 4: Фанат в Warfare-режиме (CRITICAL для F1 цели)
+### Test 4a: Фанат (simulation variant) в Warfare — старт игры (CRITICAL для F1 цели)
+
+> **NPC target**: `esc_2_12_stalker_fanat` — simulation-space Фанат, активен со старта игры.
+> Патчится `mod_esc_2_12_stalker_fanat.ltx`. Это **основной** тест — без патча Фанат mortal с первой минуты.
 
 **Steps**:
 1. **Перезапустить игру с Warfare режимом** через Anomaly Launcher
@@ -103,7 +106,28 @@
 5. Через console: спавнить агрессивных бандитов рядом
 6. Бандиты атакуют деревню
 7. **Expected**: Фанат жив через 10 минут активной перестрелки в деревне
-8. **Fail mode**: если Фанат мёртв → invulnerable не переопределяет is_warfare → проверить DLTX syntax
+8. **Fail mode**: Фанат мёртв → mod_esc_2_12_stalker_fanat.ltx не активируется или DLTX не подхватывает
+
+**Verification**:
+- `_appdata_/logs/xrEngine.log` содержит `DLTX: Loading mod_esc_2_12_stalker_fanat.ltx`
+- NPC с профилем Фаната стоит на месте и не падает в бою
+- Console: `g_debug 1` → проверить `invulnerable = true` для esc_2_12_stalker_fanat_squad
+
+### Test 4b: Фанат (post-DV variant) в Warfare — после Тёмной Долины
+
+> **NPC target**: `esc_fanat` — респавнится после возвращения из Тёмной Долины.
+> Патчится `mod_esc_fanat.ltx`. Secondary test — подтверждает что оба варианта покрыты.
+
+**Steps**:
+1. Test 4a PASS + пройти сюжет до возвращения из Тёмной Долины
+2. Вернуться на Кордон, Фанат респавнится через `esc_return_from_dv.ltx`
+3. Спавнить бандитов через console, дождаться атаки на деревню
+4. **Expected**: Фанат жив через 10 минут
+5. **Fail mode**: Фанат мёртв → mod_esc_fanat.ltx не работает для post-DV variant
+
+**Verification**:
+- `xrEngine.log` содержит `DLTX: Loading mod_esc_fanat.ltx`
+- Console: `give_info escape_lager_leader_done` → Фанат становится mortal (both variants)
 
 ### Test 5: Толик и wounded-state совместимость
 

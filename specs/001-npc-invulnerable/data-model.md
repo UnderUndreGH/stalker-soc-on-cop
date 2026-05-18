@@ -68,11 +68,12 @@ release_info_source: ANTHOLOGY_EXISTING  # выдаётся в tm_soc_escape.ltx
 f1_action: PATCH
 ```
 
-### 2.2 Фанат
+### 2.2 Фанат (два варианта NPC в Anthology)
 
+**File 1** — post-Тёмная Долина (респавн):
 ```yaml
 npc_id: esc_fanat
-display_name: Фанат
+display_name: Фанат (post-DV respawn)
 location: escape
 base_ltx_file: gamedata/configs/scripts/escape/esc_fanat.ltx
 patch_ltx_file: mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_fanat.ltx
@@ -82,9 +83,28 @@ sections_to_patch:
   - sleeper@sleeper_1
 baseline_protection: BUGGED_WARFARE
 release_info_portion: escape_lager_leader_done
-release_info_source: F1_NEW  # надо создать
+release_info_source: F1_NEW
 f1_action: PATCH
 ```
+
+**File 2** — simulation variant (активен со старта):
+```yaml
+npc_id: esc_2_12_stalker_fanat
+display_name: Фанат (simulation, start-of-game)
+location: escape
+base_ltx_file: gamedata/configs/scripts/escape/esc_2_12_stalker_fanat.ltx
+patch_ltx_file: mods-source/Z_SoC_1.2_Dev/gamedata/configs/scripts/escape/mod_esc_2_12_stalker_fanat.ltx
+sections_to_patch:
+  - walker@esc_2_12_stalker_fanat
+  - walker@surge
+  - sleeper@sleeper_1
+baseline_protection: BUGGED_WARFARE
+release_info_portion: escape_lager_leader_done
+release_info_source: F1_NEW  # тот же info_portion что и File 1
+f1_action: PATCH
+```
+
+Оба файла используют один и тот же release_info_portion `escape_lager_leader_done`.
 
 ### 2.3 Шустрый
 

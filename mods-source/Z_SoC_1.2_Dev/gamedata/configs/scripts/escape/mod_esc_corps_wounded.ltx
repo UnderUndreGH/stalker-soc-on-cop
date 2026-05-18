@@ -1,0 +1,13 @@
+; ============================================================================
+; F1 ADD: Толик immortal пока игрок не передаст ему аптечку (туториал-квест)
+; Release condition: +tutorial_wounded_help (выдаётся при help-диалоге)
+; 
+; ВАЖНО: Толик в wounded-состоянии. invulnerable = true ДОЛЖЕН быть совместим
+; с wounded@* logic. Тест в quickstart обязателен (см. Test 3).
+; ============================================================================
+
+![walker@wounded_esc_corps_wounded]
+invulnerable = {+tutorial_wounded_help} false, true
+
+![remark@thanks_esc_corps_wounded]
+invulnerable = {+tutorial_wounded_help} false, true

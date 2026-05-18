@@ -1,0 +1,19 @@
+; ============================================================================
+; F1 ADD: Шустрый immortal в плену пока игрок не освободит АТП
+; Anthology НЕ защищает Шустрого — бандиты могут убить пленника в офлайне
+; Release condition: +esc_kill_bandits_quest_kill (выдаётся при зачистке АТП)
+; ============================================================================
+![walker@esc_lager_prisoner]
+invulnerable = {+esc_kill_bandits_quest_kill} false, true
+
+![remark@esc_lager_help]
+invulnerable = {+esc_kill_bandits_quest_kill} false, true
+
+![remark@esc_shustryi_wait]
+invulnerable = {+esc_kill_bandits_quest_kill} false, true
+
+![remark@esc_lager_prisoner]
+invulnerable = {+esc_kill_bandits_quest_kill} false, true
+
+![remark@wait_player_at_lager]
+invulnerable = {+esc_kill_bandits_quest_kill} false, true
