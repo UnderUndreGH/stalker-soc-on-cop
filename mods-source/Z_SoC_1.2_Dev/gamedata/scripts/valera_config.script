@@ -29,3 +29,6 @@ function log(msg)
     end
     return false
 end
+
+DEV_F2_VERBOSE = false
+DEV_PSTOR_DUMP_ON_SAVE = false

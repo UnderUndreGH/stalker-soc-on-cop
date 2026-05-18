@@ -1,0 +1,53 @@
+config = {
+    prices = {
+        pistol = 3000,
+        assault = 12000,
+        sniper = 20000,
+        outfit = 25000,
+    },
+
+    orders_table = {
+        pistol = { "wpn_desert_eagle_nimble", "wpn_usp_nimble" },
+        assault = { "wpn_groza_nimble", "wpn_fn2000_nimble", "wpn_g36_nimble" },
+        sniper = { "wpn_svu_nimble", "wpn_vintorez_nimble" },
+        outfit = { "cs_heavy_outfit", "scientific_outfit", "exo_outfit" },
+        unique = { "wpn_groza_unique_nimble_v1" },
+    },
+
+    timers = {
+        pistol = 3600,
+        assault = 3600,
+        sniper = 3600,
+        outfit = 3600,
+        unique = 21600,
+    },
+
+    category_labels = {
+        pistol = "пистолет",
+        assault = "штурмовая",
+        sniper = "снайперская",
+        outfit = "броня",
+        unique = "спецзаказ",
+    },
+
+    drop_spots = {
+        escape = {
+            { id = "esc_drop_01", pos = { x = -145, y = -20, z = 370 }, lvid = 100000, gvid = 0, label = "у деревни Новичков" },
+            { id = "esc_drop_02", pos = { x = -210, y = -18, z = 440 }, lvid = 110000, gvid = 0, label = "под мостом у Сидоровича" },
+            { id = "esc_drop_03", pos = { x = -50, y = -20, z = 310 }, lvid = 120000, gvid = 0, label = "за холмом у аномалии" },
+        },
+        garbage = {
+            { id = "gar_drop_01", pos = { x = 100, y = 5, z = -50 }, lvid = 100000, gvid = 0, label = "у блокпоста бандитов" },
+            { id = "gar_drop_02", pos = { x = -80, y = 3, z = 200 }, lvid = 110000, gvid = 0, label = "за северным холмом" },
+        },
+    },
+
+    quest_target = {
+        item_section = "quest_item_shustryi_flash_v1",
+        level = "garbage",
+        pos = { x = 55, y = 3, z = -30 },
+        lvid = nil,
+        gvid = nil,
+        label = "на Свалке, у блокпоста бандитов",
+    },
+}

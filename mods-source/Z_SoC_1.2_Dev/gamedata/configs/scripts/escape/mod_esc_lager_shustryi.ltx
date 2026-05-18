@@ -1,19 +1,21 @@
 ; ============================================================================
-; F1 ADD: Шустрый immortal в плену пока игрок не освободит АТП
-; Anthology НЕ защищает Шустрого — бандиты могут убить пленника в офлайне
-; Release condition: +esc_kill_bandits_quest_kill (выдаётся при зачистке АТП)
+; F2 EXTEND: invulnerable до завершения квеста US-3 (или его отклонения)
+; Базовый F1 контракт: invulnerable до зачистки АТП.
+; F2 расширяет: invulnerable до того момента, как игрок:
+;   - получил уникальный ствол через квест US-3 (+esc_shustryi_quest_unique_completed)
+;   - ИЛИ явно отказался от квеста (+esc_shustryi_quest_unique_declined)
 ; ============================================================================
 ![walker@esc_lager_prisoner]
-invulnerable = {+esc_kill_bandits_quest_kill} false, true
+invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_quest_unique_declined} false, true
 
 ![remark@esc_lager_help]
-invulnerable = {+esc_kill_bandits_quest_kill} false, true
+invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_quest_unique_declined} false, true
 
 ![remark@esc_shustryi_wait]
-invulnerable = {+esc_kill_bandits_quest_kill} false, true
+invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_quest_unique_declined} false, true
 
 ![remark@esc_lager_prisoner]
-invulnerable = {+esc_kill_bandits_quest_kill} false, true
+invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_quest_unique_declined} false, true
 
 ![remark@wait_player_at_lager]
-invulnerable = {+esc_kill_bandits_quest_kill} false, true
+invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_quest_unique_declined} false, true

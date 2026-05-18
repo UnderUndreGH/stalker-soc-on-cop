@@ -1,0 +1,246 @@
+local cache = {
+    state = "captured",
+    orders = {},
+    quest = {
+        state = "available",
+        accepted = nil,
+        delivered = nil,
+        deadline = nil,
+    },
+}
+
+local cached_npc = nil
+
+local PSTOR_VERSION = "nimble.v"
+local PSTOR_STATE = "nimble.s"
+local PSTOR_ORDERS = "nimble.o"
+local PSTOR_QUEST = "nimble.q"
+
+local function pstor_save_string(npc, key, val)
+    xr_logic.pstor_store(npc, key, val)
+end
+
+local function pstor_load_string(npc, key, default)
+    return xr_logic.pstor_retrieve(npc, key, default or "")
+end
+
+local function pstor_save_number(npc, key, val)
+    xr_logic.pstor_store(npc, key, tostring(val))
+end
+
+local function pstor_load_number(npc, key, default)
+    local s = xr_logic.pstor_retrieve(npc, key, "")
+    if s == "" then return default or 0 end
+    return tonumber(s) or (default or 0)
+end
+
+local function split_pipe(str)
+    local fields = {}
+    str = str .. "|"
+    for f in string.gmatch(str, "(.-)|") do
+        table.insert(fields, f)
+    end
+    return fields
+end
+
+local function split_semi(str)
+    local parts = {}
+    str = str .. ";"
+    for p in string.gmatch(str, "(.-);") do
+        if p ~= "" then table.insert(parts, p) end
+    end
+    return parts
+end
+
+local function parse_orders(raw)
+    local result = {}
+    if raw == "" or not raw then return result end
+    for _, order_str in ipairs(split_semi(raw)) do
+        local fields = split_pipe(order_str)
+        if #fields >= 8 then
+            local order = {
+                category = fields[1],
+                item = fields[2],
+                box_id = tonumber(fields[3]) or 0,
+                level = fields[4],
+                label = fields[5],
+                status = fields[6],
+                created = tonumber(fields[7]) or 0,
+                deadline = tonumber(fields[8]) or 0,
+                spot_id = fields[9] or "",
+            }
+            result[order.category] = order
+        end
+    end
+    return result
+end
+
+local function serialize_orders(orders)
+    local parts = {}
+    for cat, ord in pairs(orders) do
+        local box_str = tostring(ord.box_id or 0)
+        local created_str = tostring(ord.created or 0)
+        local deadline_str = tostring(ord.deadline or 0)
+        local s = string.format("%s|%s|%s|%s|%s|%s|%s|%s|%s",
+            ord.category, ord.item, box_str, ord.level,
+            ord.label, ord.status, created_str, deadline_str, ord.spot_id or "")
+        table.insert(parts, s)
+    end
+    return table.concat(parts, ";")
+end
+
+local function parse_quest(raw)
+    local result = {
+        state = "available",
+        accepted = nil,
+        delivered = nil,
+        deadline = nil,
+    }
+    if raw == "" or not raw then return result end
+    local fields = split_pipe(raw)
+    if #fields >= 1 and fields[1] ~= "" then result.state = fields[1] end
+    if #fields >= 2 and fields[2] ~= "" then result.accepted = tonumber(fields[2]) end
+    if #fields >= 3 and fields[3] ~= "" then result.delivered = tonumber(fields[3]) end
+    if #fields >= 4 and fields[4] ~= "" then result.deadline = tonumber(fields[4]) end
+    return result
+end
+
+local function serialize_quest(q)
+    local a = q.accepted and tostring(q.accepted) or ""
+    local d = q.delivered and tostring(q.delivered) or ""
+    local dl = q.deadline and tostring(q.deadline) or ""
+    return string.format("%s|%s|%s|%s", q.state, a, d, dl)
+end
+
+local function do_save(npc)
+    if not npc then return end
+    pstor_save_string(npc, PSTOR_VERSION, "1")
+    pstor_save_string(npc, PSTOR_STATE, cache.state)
+    pstor_save_string(npc, PSTOR_ORDERS, serialize_orders(cache.orders))
+    pstor_save_string(npc, PSTOR_QUEST, serialize_quest(cache.quest))
+end
+
+function load_state(npc)
+    cached_npc = npc
+    local ver = pstor_load_string(npc, PSTOR_VERSION, "0")
+    if ver == "0" then
+        cache = {
+            state = "captured",
+            orders = {},
+            quest = {
+                state = "available",
+                accepted = nil,
+                delivered = nil,
+                deadline = nil,
+            },
+        }
+        do_save(npc)
+        return
+    end
+    cache.state = pstor_load_string(npc, PSTOR_STATE, "captured")
+    local raw_orders = pstor_load_string(npc, PSTOR_ORDERS, "")
+    cache.orders = parse_orders(raw_orders)
+    local raw_quest = pstor_load_string(npc, PSTOR_QUEST, "")
+    cache.quest = parse_quest(raw_quest)
+end
+
+function save_state(npc)
+    do_save(npc or cached_npc)
+end
+
+function get_npc_state()
+    return cache.state
+end
+
+function set_npc_state(s)
+    cache.state = s
+    do_save(cached_npc)
+end
+
+function get_order(cat)
+    return cache.orders[cat]
+end
+
+function has_active_order(cat)
+    local ord = cache.orders[cat]
+    if not ord then return false end
+    return ord.status ~= "picked_up"
+end
+
+function has_any_active_order()
+    for cat, ord in pairs(cache.orders) do
+        if ord.status == "pending" or ord.status == "ready_for_pickup" then
+            return true
+        end
+    end
+    return false
+end
+
+function get_active_orders()
+    local result = {}
+    for cat, ord in pairs(cache.orders) do
+        if ord.status == "pending" or ord.status == "ready_for_pickup" then
+            table.insert(result, ord)
+        end
+    end
+    return result
+end
+
+function create_order(category, item, box_id, level_name, label, created, deadline, spot_id)
+    cache.orders[category] = {
+        category = category,
+        item = item,
+        box_id = box_id or 0,
+        level = level_name or "",
+        label = label or "",
+        status = "pending",
+        created = created or 0,
+        deadline = deadline or 0,
+        spot_id = spot_id or "",
+    }
+    do_save(cached_npc)
+end
+
+function mark_order_ready(cat)
+    local ord = cache.orders[cat]
+    if ord then
+        ord.status = "ready_for_pickup"
+        do_save(cached_npc)
+    end
+end
+
+function delete_order(cat)
+    cache.orders[cat] = nil
+    do_save(cached_npc)
+end
+
+function get_quest_state()
+    return cache.quest.state
+end
+
+function set_quest_state(s)
+    cache.quest.state = s
+    do_save(cached_npc)
+end
+
+function get_quest_deadline()
+    return cache.quest.deadline
+end
+
+function set_quest_deadline(t)
+    cache.quest.deadline = t
+    do_save(cached_npc)
+end
+
+function dump()
+    local lines = {}
+    table.insert(lines, "=== shustriy_pstor dump ===")
+    table.insert(lines, "npc_state: " .. tostring(cache.state))
+    table.insert(lines, "quest: " .. serialize_quest(cache.quest))
+    table.insert(lines, "orders:")
+    for cat, ord in pairs(cache.orders) do
+        table.insert(lines, string.format("  %s -> %s | box=%s | lvl=%s | status=%s",
+            cat, ord.item, tostring(ord.box_id), ord.level, ord.status))
+    end
+    return table.concat(lines, "\n")
+end

@@ -1,0 +1,85 @@
+local pstor = shustriy_pstor
+local cfg = shustriy_config.config
+
+function accept_quest()
+    local state = pstor.get_quest_state()
+    if state ~= "available" then return end
+    pstor.set_quest_state("accepted")
+    give_info("esc_shustryi_quest_accepted")
+    local qt = cfg.quest_target
+    local pos = vector():set(qt.pos.x, qt.pos.y, qt.pos.z)
+    local lvid = qt.lvid or 0
+    local gvid = qt.gvid or 0
+    if lvid == 0 then
+        lvid = level.vertex_id(pos, 0)
+    end
+    if gvid == 0 then
+        gvid = level.game_vertex_id(pos, 0)
+    end
+    alife():create("quest_item_shustryi_flash_v1", pos, lvid, gvid)
+    news_manager.send_tip(db.actor, "Шустрый: нужно забрать флешку. Метка на карте.", nil, "stalker", 10000)
+    xr_sound.set_sound_play(db.actor:id(), "pda_news")
+end
+
+function complete_handover()
+    local state = pstor.get_quest_state()
+    if state ~= "accepted" then return end
+    local item = db.actor:object("quest_item_shustryi_flash_v1")
+    if item then
+        db.actor:drop_item(item)
+        alife():release(alife():object(item:id()), true)
+    end
+    give_info("esc_shustryi_quest_item_delivered")
+    pstor.set_quest_state("item_delivered")
+    local gt = game.get_game_time()
+    local game_time = gt:getH() * 3600 + gt:getM() * 60 + gt:getS()
+    local exclude_ids = {}
+    local active = pstor.get_active_orders()
+    if active then
+        for i, order in ipairs(active) do
+            if order.level == level.name() then
+                exclude_ids[#exclude_ids + 1] = order.spot_id
+            end
+        end
+    end
+    local drop_spot = shustriy_dropbox.pick_drop_spot(level.name(), exclude_ids)
+    local item_name = cfg.orders_table["unique"][1]
+    local box_id = shustriy_dropbox.spawn_drop_box("unique", item_name, drop_spot)
+    shustriy_dropbox.add_map_marker(box_id, cfg.category_labels["unique"])
+    local deadline = game_time + cfg.timers["unique"]
+    pstor.create_order("unique", item_name, box_id, level.name(), drop_spot.label, game_time, deadline, drop_spot.id)
+    local ev_id = "nimble_order_unique"
+    RemoveTimeEvent(ev_id, ev_id)
+    CreateTimeEvent(ev_id, ev_id, cfg.timers["unique"], function()
+        on_unique_delivery_ready()
+        return true
+    end)
+    news_manager.send_tip(db.actor, "Шустрый: флешку получил. Спецзаказ будет готов позже.", nil, "trader", 10000)
+end
+
+function decline_quest()
+    local state = pstor.get_quest_state()
+    if state ~= "available" then return end
+    give_info("esc_shustryi_quest_unique_declined")
+    pstor.set_quest_state("declined")
+end
+
+function on_unique_delivery_ready()
+    local order = pstor.get_order("unique")
+    if not order or order.status ~= "pending" then return end
+    pstor.mark_order_ready("unique")
+    local label = order.label or "точке"
+    news_manager.send_tip(db.actor, "Шустрый: спецзаказ готов. Забери в " .. label .. ".", nil, "trader", 15000)
+    xr_sound.set_sound_play(db.actor:id(), "pda_news")
+end
+
+function on_unique_picked_up()
+    pstor.set_quest_state("weapon_received")
+    give_info("esc_shustryi_quest_unique_completed")
+end
+
+function give_task_marker_garbage(actor, npc, p)
+end
+
+function set_descr_delivered(actor, npc, p)
+end

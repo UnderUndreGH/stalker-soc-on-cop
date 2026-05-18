@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<string_table>
+    <string id="esc_nimble_phrase_0">
+        <text>Шустрый, есть дело. Хочу заказать особый ствол или броню.</text>
+    </string>
+    <string id="esc_nimble_phrase_1">
+        <text>Тише ты. Есть выходы на серьезных людей. Товар эксклюзивный, доставка быстрая, предоплата 100%. Что именно нужно?</text>
+    </string>
+    <string id="esc_nimble_phrase_21">
+        <text>Нужен хороший пистолет для ближнего боя. (3000 RU)</text>
+    </string>
+    <string id="esc_nimble_phrase_22">
+        <text>Нужна надежная штурмовая винтовка. (12000 RU)</text>
+    </string>
+    <string id="esc_nimble_phrase_23">
+        <text>Хочу работать с дистанции. Снайперское есть? (20000 RU)</text>
+    </string>
+    <string id="esc_nimble_phrase_24">
+        <text>Нужна хорошая защита. Броня есть? (25000 RU)</text>
+    </string>
+    <string id="esc_nimble_phrase_30">
+        <text>Заказ принят. Деньги ушли курьеру. Как товар будет на месте — я скину координаты или сам маякну на ПДА. Гуляй пока.</text>
+    </string>
+    <string id="esc_nimble_phrase_99">
+        <text>Дороговато. Я, пожалуй, пойду.</text>
+    </string>
+    <string id="st_nimble_status_check">
+        <text>Что там с моими предыдущими заказами?</text>
+    </string>
+    <string id="st_nimble_status_answer">
+        <text>Дай гляну...</text>
+    </string>
+    <string id="st_nimble_status_ok">
+        <text>Координаты сброшены тебе на ПДА. Не теряй.</text>
+    </string>
+    <string id="st_nimble_quest_offer">
+        <text>Слыхал, у тебя серьёзный заказ есть. Что за зверь?</text>
+    </string>
+    <string id="st_nimble_quest_offer_text">
+        <text>Серьёзный — это серьёзный. Нужно сначала кое-что принести. Связной мой на Свалке у бандитов сидит, держит флешку с информацией. Нужно её выручить. За ствол потом договоримся.</text>
+    </string>
+    <string id="st_nimble_quest_accept">
+        <text>Договорились. Где конкретно искать?</text>
+    </string>
+    <string id="st_nimble_quest_decline">
+        <text>Я не курьер. Найди другого.</text>
+    </string>
+    <string id="st_nimble_quest_accepted_answer">
+        <text>На карте отметил. Возвращайся когда найдёшь.</text>
+    </string>
+    <string id="st_nimble_quest_declined_answer">
+        <text>Жаль. Тогда обычной торговлей и ограничимся.</text>
+    </string>
+    <string id="st_nimble_quest_handover">
+        <text>Принёс твою флешку.</text>
+    </string>
+    <string id="st_nimble_quest_handover_answer">
+        <text>Молодец, сталкер. Связному за труды передам. Ствол твой к шести вечера будет готов — координаты сброшу как обычно. Жди.</text>
+    </string>
+    <string id="st_nimble_quest_handover_done">
+        <text>Хорошо. Жду сигнала.</text>
+    </string>
+    <string id="st_nimble_quest_status">
+        <text>Как там с моим спецзаказом?</text>
+    </string>
+    <string id="st_nimble_quest_status_answer">
+        <text>Без флешки разговора нет. Иди ищи.</text>
+    </string>
+    <string id="st_nimble_quest_done">
+        <text>Может, ещё чего эксклюзивного есть?</text>
+    </string>
+    <string id="st_nimble_quest_done_answer">
+        <text>Больше у меня таких связей нет. Может, позже что подвернётся. Но пока — нет.</text>
+    </string>
+    <string id="st_nimble_freedom_0">
+        <text>Эй, ты живой? Бандиты тут больше не помешают.</text>
+    </string>
+    <string id="st_nimble_freedom_1">
+        <text>Живой, сталкер. Спасибо, что зашёл. Эти твари совсем меня загнобили. Дай-ка я выберусь да обустроюсь где поспокойнее. У вас в деревне Новичков, говорят, безопасно?</text>
+    </string>
+    <string id="st_nimble_freedom_2">
+        <text>Деревня нормальная. Ты свободен — иди.</text>
+    </string>
+    <string id="st_nimble_freedom_3">
+        <text>Сиди пока. Подумаю, что с тобой делать.</text>
+    </string>
+    <string id="st_nimble_freedom_4">
+        <text>Понял, ухожу. Найдёшь меня там. Если что нужно — обращайся.</text>
+    </string>
+</string_table>

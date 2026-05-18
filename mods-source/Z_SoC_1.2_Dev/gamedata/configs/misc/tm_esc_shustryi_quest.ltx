@@ -1,0 +1,27 @@
+; ============================================================================
+; F2 NEW: квест US-3 — Спецзаказ Шустрого
+; ============================================================================
+
+[esc_shustryi_quest_unique]
+title         = esc_shustryi_quest_unique_title
+descr         = esc_shustryi_quest_unique_descr_accepted
+icon          = ui_inGame2_Pomogi_naiti_artefact
+prior         = 50
+storyline     = false
+condlist_0    = {+esc_shustryi_quest_unique_completed} complete
+condlist_1    = {+esc_shustryi_quest_unique_declined} fail
+condlist_2    = {+esc_shustryi_quest_item_delivered} %=set_descr_delivered%
+target        = $story_id(esc_shustryi)
+on_init       = %=give_task_marker_garbage%
+
+[esc_shustryi_quest_unique_subtask_find_flash]
+title         = esc_shustryi_quest_unique_title
+descr         = esc_shustryi_quest_unique_descr_find_flash
+target        = $story_id(quest_item_shustryi_flash_story)
+condlist_0    = {+esc_shustryi_quest_item_delivered} complete
+
+[esc_shustryi_quest_unique_subtask_wait_delivery]
+title         = esc_shustryi_quest_unique_title
+descr         = esc_shustryi_quest_unique_descr_wait_delivery
+target        = $story_id(shustriy_unique_dropbox_story)
+condlist_0    = {+esc_shustryi_quest_unique_completed} complete

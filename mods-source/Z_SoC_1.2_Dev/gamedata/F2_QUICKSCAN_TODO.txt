@@ -1,0 +1,13 @@
+F2 Quick-scan TODO - requires live game verification
+
+The following coordinates in shustriy_config.script are PLACEHOLDERS:
+- esc_drop_01/02/03: lvid/gvid values need in-game verification
+- gar_drop_01/02: lvid/gvid values need in-game verification  
+- quest_target: lvid/gvid for garbage level flash spawn
+- esc_village_shustryi: waypoint paths need verification
+
+To verify:
+1. Enable DEV_MODE in valera_config.script
+2. Load game on appropriate level
+3. Use console: rs_stats on + hud_draw 1
+4. Check level_vertex/game_vertex at desired positions

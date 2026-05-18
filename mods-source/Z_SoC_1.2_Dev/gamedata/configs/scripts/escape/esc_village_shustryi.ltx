@@ -1,0 +1,26 @@
+; ============================================================================
+; F2 NEW: Шустрый logic в Деревне Новичков
+; После миграции (info +esc_shustryi_freed) NPC работает как стационарный торговец
+; Waypoints: way_esc_village_trader_walk / way_esc_village_trader_look
+; [!] Координаты waypoints требуют проверки в игре (quick-scan)
+; ============================================================================
+[logic@esc_village_shustryi]
+suitable = {=check_npc_name(esc_shustryi) +esc_shustryi_freed}
+active = walker@esc_village_shustryi
+level_spot = trader
+
+[walker@esc_village_shustryi]
+invulnerable = {+esc_shustryi_quest_unique_completed} false, {+esc_shustryi_quest_unique_declined} false, true
+path_walk = way_esc_village_trader_walk
+path_look = way_esc_village_trader_look
+combat_ignore_cond = always
+meet = meet@esc_village_shustryi
+
+[meet@esc_village_shustryi]
+meet_state = 3 | nil@nil
+meet_state_wpn = 3 | nil@nil
+victim = 3 | nil
+victim_wpn = 3 | nil
+use = true
+use_wpn = true
+abuse = false
