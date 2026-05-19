@@ -20,10 +20,20 @@ local config = valera_hud_config
 
 function find_equipped_outfit(actor)
     if not actor then return nil end
+    -- Fast path: slot 7 is the canonical outfit slot in Anomaly/SoC
+    -- even when `slot_active_7 = false` in system.ltx (engine still uses it).
+    -- Gemini PR#6 perf fix: avoid 14-iter loop in 60Hz hot path.
+    local item = actor:item_in_slot(7)
+    if item and IsOutfit(item) then
+        return item
+    end
+    -- Fallback for non-standard slot configurations (research R-1 safety net).
     for slot_idx = 1, 14 do
-        local item = actor:item_in_slot(slot_idx)
-        if item and IsOutfit(item) then
-            return item
+        if slot_idx ~= 7 then
+            item = actor:item_in_slot(slot_idx)
+            if item and IsOutfit(item) then
+                return item
+            end
         end
     end
     return nil

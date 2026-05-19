@@ -58,10 +58,14 @@ function Bar:Init(name, color, max_w, height, offset_y, instant_when)
     self.target_value    = 0
     self.displayed_value = 0
 
+    -- Frect:set(l, t, r, b) — corners, not (x,y,w,h). Gemini PR#6 fix.
+    local rect_top    = offset_y
+    local rect_bottom = offset_y + height
+
     -- === 1. BACKGROUND (always visible, dark track) ===
     self.bg = CUIStatic()
     self.bg:SetAutoDelete(true)
-    self.bg:SetWndRect(Frect():set(0, offset_y, max_w, height))
+    self.bg:SetWndRect(Frect():set(0, rect_top, max_w, rect_bottom))
     self.bg:InitTexture(config.TEXTURE_BAR)
     self.bg:SetTextureColor(config.COLOR_BG)
     self.bg:SetStretchTexture(true)
@@ -72,7 +76,7 @@ function Bar:Init(name, color, max_w, height, offset_y, instant_when)
     -- === 2. FILL (colored, width animates) ===
     self.fill = CUIStatic()
     self.fill:SetAutoDelete(true)
-    self.fill:SetWndRect(Frect():set(0, offset_y, max_w, height))
+    self.fill:SetWndRect(Frect():set(0, rect_top, max_w, rect_bottom))
     self.fill:InitTexture(config.TEXTURE_BAR)
     self.fill:SetTextureColor(color)
     self.fill:SetStretchTexture(true)
@@ -104,7 +108,8 @@ function Bar:UpdateValue(target_value, dt, just_loaded)
     if self.displayed_value > 0 then
         self.fill:Show(true)
         local new_w = math.max(1, math.ceil(self.max_w * self.displayed_value))
-        self.fill:SetWndRect(Frect():set(0, self.offset_y, new_w, self.height))
+        -- Frect:set(l, t, r, b) — Gemini PR#6 fix (was passing height as bottom)
+        self.fill:SetWndRect(Frect():set(0, self.offset_y, new_w, self.offset_y + self.height))
     else
         self.fill:Show(false)
     end
@@ -132,7 +137,9 @@ function SoCHUD:__init() super()
 end
 
 function SoCHUD:Init(x, y, w, h)
-    self:SetWndRect(Frect():set(x, y, w, h))
+    -- Frect:set(l, t, r, b) — Gemini PR#6 fix. With x=1670, w=190 the old (x,y,w,h)
+    -- call produced right=190 < left=1670 → window invisible.
+    self:SetWndRect(Frect():set(x, y, x + w, y + h))
     self:SetAutoDelete(true)
     self:Enable(false)
 
