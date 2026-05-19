@@ -167,10 +167,10 @@ Compare with our CRITICAL_PATH_INFO table, update mismatches.
 
 **Проблема**: ТЧ-скрипты ссылаются на NPC через `xr_logic.story_obj_by_id(<numeric_id>)`. Эти numeric IDs могут коллидировать с Anthology-native (например, ТЧ Strelok=100, Anthology Сидорович=100). При миграции — поломанные ссылки.
 
-**Decision**: LTX-формат `soc_compat_story_ids.ltx` с reserved range `200000..299999` для F4-портированных NPC. Collision detection через `dump_story_ids` DEV-команду.
+**Decision**: LTX-формат `mod_system_storyids.ltx` с reserved range `200000..299999` для F4-портированных NPC. Collision detection через `dump_story_ids` DEV-команду.
 
 ```ini
-; mods-source/Z_SoC_1.2_Dev/gamedata/configs/soc_compat_story_ids.ltx
+; mods-source/Z_SoC_1.2_Dev/gamedata/configs/mod_system_storyids.ltx
 
 [story_ids]
 ; Reserved range: 200000..299999 (F4 mod-specific)
@@ -190,23 +190,32 @@ soc_kruglov_documents      = 200110   ; Документы Круглова
 soc_x10_cutscene_anchor    = 200200   ; Anchor для X10 Strelok cutscene
 ```
 
-**Collision detection**:
+**Collision detection** (resolved Gemini PR#7 / Gemini-F5 / GLM-F7 performance issue 2026-05-19 — LTX-parse vs 100K-iteration):
 
 ```lua
 -- soc_compat_dev.script
 function dump_story_ids()
     if not valera_config.DEV_MODE then return end
-    local ini = ini_file("soc_compat_story_ids.ltx")
-    local list = {}
-    -- Iterate всех IDs в наш range:
-    for id = 200000, 299999 do
-        local obj = xr_logic.story_obj_by_id(id)
-        if obj then
-            table.insert(list, string.format("  %d: %s (section=%s)", id, obj:name(), obj:section()))
+    -- LTX-parse approach: парсим только actual used IDs (~50 entries) вместо
+    -- слепого 100K-iteration scan (который бы дал 1-5 sec frame freeze в X-Ray
+    -- Lua-to-C++ binding overhead). См. contracts/dev_commands.contract.md §1
+    -- для финальной реализации.
+    local ini = ini_file("mod_system_storyids.ltx")
+    if not ini or not ini:section_exist("story_ids") then
+        printf("VALERA SOC_COMPAT: mod_system_storyids.ltx not loadable or no [story_ids]")
+        return
+    end
+    printf("VALERA SOC_COMPAT story_ids audit (parsed from LTX, range 200000..299999):")
+    local n = ini:line_count("story_ids")
+    for i = 0, n - 1 do
+        local _, name, value = ini:r_line("story_ids", i, "", "")
+        local id = tonumber(value)
+        if id and id >= 200000 and id <= 299999 then
+            local obj = xr_logic.story_obj_by_id(id)
+            local engine_state = obj and ("spawned, section=" .. tostring(obj:section())) or "NOT SPAWNED"
+            printf("  %d: name=%s — %s", id, name, engine_state)
         end
     end
-    printf("VALERA SOC_COMPAT story_ids in range 200000..299999:")
-    for _, line in ipairs(list) do printf("%s", line) end
 end
 ```
 
@@ -514,7 +523,7 @@ gamedata/scripts/
 └── valera_config.script (EDIT)    # +1 line — DEV_F4_VERBOSE flag
 
 gamedata/configs/
-├── soc_compat_story_ids.ltx       # ~50 entries (R-3)
+├── mod_system_storyids.ltx       # ~50 entries (R-3)
 └── scripts/<level>/mod_<npc>.ltx  # 5 DLTX-patches (R-6)
 ```
 
@@ -523,7 +532,7 @@ gamedata/configs/
 - **Single Responsibility**: shim / DEV / endings — независимые concerns.
 - **Diff-friendly**: changes в endings не трогают shim layer.
 - **Reusability**: `soc_compat.script` shim'ы переиспользуются между US-1 critical path и US-5 endings.
-- **Audit-friendly**: один LTX-файл (`soc_compat_story_ids.ltx`) для аудита всех migrated story_ids.
+- **Audit-friendly**: один LTX-файл (`mod_system_storyids.ltx`) для аудита всех migrated story_ids.
 
 **Alternatives considered**:
 
@@ -600,7 +609,7 @@ gamedata/configs/
 |------|---------|
 | R-1 soc_compat | Lua module с registry-table pattern + pcall-wrapper + DEV-log coverage |
 | R-2 Critical path info | Master CRITICAL_PATH_INFO table в `valera_endings.script` |
-| R-3 Story IDs | LTX-файл `soc_compat_story_ids.ltx` с reserved range `200000..299999` |
+| R-3 Story IDs | LTX-файл `mod_system_storyids.ltx` с reserved range `200000..299999` |
 | R-4 Locations manifest | 3-state model (`present`/`merged`/`missing`) в contracts/ |
 | R-5 Endings | 7-entry ENDINGS table + dispatcher + force_ending DEV-command |
 | R-6 F1 extension | 5 DLTX-patches с `invulnerable = {+<quest_done>} false, true` |

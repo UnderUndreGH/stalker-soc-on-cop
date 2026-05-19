@@ -24,7 +24,7 @@ Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\scripts\valera_hud_config.script
 Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\scripts\soc_compat.script
 Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\scripts\soc_compat_dev.script
 Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\scripts\valera_endings.script
-Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\configs\soc_compat_story_ids.ltx
+Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\configs\mod_system_storyids.ltx
 Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\configs\scripts\escape\mod_esc_sidorovich.ltx
 Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\configs\scripts\garbage\mod_gar_barin.ltx
 Test-Path mods-source\Z_SoC_1.2_Dev\gamedata\configs\scripts\yantar\mod_yan_sakharov.ltx

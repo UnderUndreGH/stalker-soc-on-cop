@@ -17,7 +17,7 @@ F4 закрывает **сюжетный кор мода SoC 1.2** — XL фич
 5. **US-5 (P3)** — Все 7 канонических ТЧ-эндингов (Q3=B): default Wishmaster + 4 false Wishmaster (Богатство/Бессмертие/Прозрение/Зеркало) + Monolith + True Strelok. Тестирование через DEV-команду `force_ending <name>` минимизирует playtest cost.
 6. **US-6 (P3)** — Story IDs мигрированы в reserved range `200000..299999`, без коллизий с F1/F2/F3a и Anthology native IDs.
 
-Технически: новый файл `soc_compat.script` + `soc_compat_story_ids.ltx` + DLTX-patches на 5 logic-секций (`mod_<level>_<npc>.ltx`) + DEV-команды через `xr_effects` extension. **Карты** (Q1=A) — Anomaly/Anthology baseline, никаких Stason174-визуалов. **Геометрия Кордона** (Q2=A) — расширенная Anthology-version. Никаких новых текстур, моделей, ассетов — только Lua + LTX integration с уже готовым Anthology-портом ТЧ-сюжета.
+Технически: новый файл `soc_compat.script` + `mod_system_storyids.ltx` + DLTX-patches на 5 logic-секций (`mod_<level>_<npc>.ltx`) + DEV-команды через `xr_effects` extension. **Карты** (Q1=A) — Anomaly/Anthology baseline, никаких Stason174-визуалов. **Геометрия Кордона** (Q2=A) — расширенная Anthology-version. Никаких новых текстур, моделей, ассетов — только Lua + LTX integration с уже готовым Anthology-портом ТЧ-сюжета.
 
 ---
 
@@ -38,7 +38,7 @@ F4 закрывает **сюжетный кор мода SoC 1.2** — XL фич
 **Storage**:
 
 - **Persistent**: engine save format Anomaly (1 save = 1 .scop файл). Story IDs reserved range `200000..299999` живёт в save через `xr_logic.story_obj_by_id` engine API.
-- **Volatile**: `soc_compat_story_ids.ltx` — статическая mapping таблица, не пишется в save.
+- **Volatile**: `mod_system_storyids.ltx` — статическая mapping таблица, не пишется в save.
 - **Quest state**: info_portion'ы (engine-managed, в save).
 - **No new pstor schema** — F4 НЕ создаёт собственных pstor-ключей (отличие от F2). Все state — через info_portion'ы.
 
@@ -84,7 +84,7 @@ F4 закрывает **сюжетный кор мода SoC 1.2** — XL фич
   - `soc_compat_dev.script` (~100 LOC: DEV-команды `dump_*`, `jump_to_level`, `force_ending`)
   - `valera_endings.script` (~150 LOC: 7-endings dispatcher + info_portion triggers + game-over flow)
 - **1 новый LTX-файл** в `gamedata/configs/`:
-  - `soc_compat_story_ids.ltx` (~50 entries: ТЧ-story_id → Anomaly range mapping)
+  - `mod_system_storyids.ltx` (~50 entries: ТЧ-story_id → Anomaly range mapping)
 - **5 DLTX-патчей** в `gamedata/configs/scripts/<level>/`:
   - `mod_esc_sidorovich.ltx` (invulnerable + dialog binding)
   - `mod_gar_barin.ltx`
@@ -92,7 +92,7 @@ F4 закрывает **сюжетный кор мода SoC 1.2** — XL фич
   - `mod_x10_strelok.ltx`
   - `mod_yan_doctor.ltx`
 - **1 patch в `valera_config.script`**: добавить `DEV_F4_VERBOSE = false` флаг.
-- **1 patch в `system.ltx`**: зарегистрировать новые scripts/configs если требуется (TBD на quick-scan).
+- **0 patches в `system.ltx`** (resolved Gemini PR#7 feedback 2026-05-19): DLTX auto-merge для `mod_system_storyids.ltx` устраняет необходимость system.ltx includes; Lua scripts в `gamedata/scripts/` автоматически discovered engine'ом.
 - **0 новых текстур / 0 новых моделей / 0 новых звуков** — используем Anthology assets.
 - **Quick-scan items**: 8 (см. research.md §QS-1..QS-8) — все non-blocking, defaults зафиксированы.
 
@@ -184,8 +184,7 @@ mods-source/Z_SoC_1.2_Dev/
     │   │   │   └── mod_yan_doctor.ltx              # ➕ NEW — Доктор (если присутствует на Янтаре)
     │   │   └── x10/
     │   │       └── mod_x10_strelok.ltx             # ➕ NEW — Стрелок
-    │   ├── soc_compat_story_ids.ltx                # ➕ NEW — ТЧ→Anomaly story_id mapping
-    │   └── system.ltx                              # ✏️ EDIT (опционально, если нужна регистрация — TBD)
+    │   └── mod_system_storyids.ltx                # ➕ NEW — ТЧ→Anomaly story_id mapping (DLTX auto-merge; no system.ltx edit needed)
     └── scripts/
         ├── soc_compat.script                       # ➕ NEW — shim layer для legacy ТЧ-функций
         ├── soc_compat_dev.script                   # ➕ NEW — DEV-команды (dump_*, jump_to_level, force_ending)
@@ -199,7 +198,7 @@ mods-source/Z_SoC_1.2_Dev/
 - **DLTX-patches pattern** (`mod_*.ltx`) для NPC logic-секций — наследуется от F1/F2.
 - **Новые скрипты** разделены по обязанностям (compat / dev / endings) — diff-friendly, F-numbering в именах НЕ светится (constitution мода §14.1 anti-pattern equivalent).
 - **5 DLTX-patches распределены по level-папкам** — облегчает merge conflict resolution с другими F-features.
-- **`soc_compat_story_ids.ltx`** — единая mapping таблица в одном файле для аудита.
+- **`mod_system_storyids.ltx`** — единая mapping таблица в одном файле для аудита.
 
 ---
 
@@ -213,7 +212,7 @@ mods-source/Z_SoC_1.2_Dev/
 |------|---------|
 | R-1 soc_compat функции (US-2, FR-010..014) | Lua module с registry-table формата `{name=, forward=, fallback=, source=}`; pcall-wrapper на всё; DEV-log shim coverage |
 | R-2 Critical path info_portions (US-1, FR-003) | Quick-scan Anthology ТЧ-info-цепочки + наша master-таблица в `valera_endings.script` |
-| R-3 Story IDs миграция (US-6, FR-080..083) | LTX-формат `soc_compat_story_ids.ltx` с reserved range `200000..299999`; collision detection через `dump_story_ids` DEV-command |
+| R-3 Story IDs миграция (US-6, FR-080..083) | LTX-формат `mod_system_storyids.ltx` с reserved range `200000..299999`; collision detection через `dump_story_ids` DEV-command |
 | R-4 Locations manifest (US-3, FR-020..023) | `jump_to_level` reuses `xr_effects` API; missing/merged локации = известные ограничения через FR-022 |
 | R-5 Endings dispatcher (US-5, FR-060..062, FR-070) | `valera_endings.script` с 7-entry table; trigger через info_portion match; force_ending DEV-команда для testing |
 | R-6 F1 invulnerable extension (US-4, FR-035) | DLTX-patches на 5 NPC logic-секций; формат `invulnerable = {+<quest_done>} false, true`; F1 roster expand pattern |
@@ -232,7 +231,7 @@ mods-source/Z_SoC_1.2_Dev/
 |---------|----------|
 | [data-model.md](./data-model.md) | 6 entities: Critical Path Quest Chain, Info Portion Migration Table, Story ID Migration Table, Compat Shim Function, Ending Variant, Location Manifest. State transitions, инварианты, no-pstor note. |
 | [contracts/soc_compat.contract.md](./contracts/soc_compat.contract.md) | Публичный API `soc_compat.script` — registry-table, shim sigs (`give_info`, `disable_info_portion`, `has_alife_info`, `give_actor`, `kill_actor`, ...), pcall-wrapper, DEV-log coverage |
-| [contracts/story_ids.contract.md](./contracts/story_ids.contract.md) | LTX-формат `soc_compat_story_ids.ltx`, reserved range, conflict detection, save/load semantics |
+| [contracts/story_ids.contract.md](./contracts/story_ids.contract.md) | LTX-формат `mod_system_storyids.ltx`, reserved range, conflict detection, save/load semantics |
 | [contracts/invulnerable_extension.contract.md](./contracts/invulnerable_extension.contract.md) | DLTX-template для 5 NPC, F1 roster expand pattern, info_portion guard conditions |
 | [contracts/dev_commands.contract.md](./contracts/dev_commands.contract.md) | DEV-команды (`dump_story_ids`, `dump_info_portions`, `jump_to_level <name>`, `force_ending <name>`), registration через `xr_effects` |
 | [contracts/location_manifest.contract.md](./contracts/location_manifest.contract.md) | 16-location table (Кордон..Саркофаг) со статусом (`present`/`merged`/`missing`), level_changer matrix |

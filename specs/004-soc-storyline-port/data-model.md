@@ -93,7 +93,7 @@
 
 ### Story ID Migration Table
 
-Маппинг ТЧ-story_id в Anomaly reserved range `200000..299999`. Реализуется как LTX-файл `soc_compat_story_ids.ltx` (см. research R-3).
+Маппинг ТЧ-story_id в Anomaly reserved range `200000..299999`. Реализуется как LTX-файл `mod_system_storyids.ltx` (см. research R-3).
 
 **Identity**: implicit — единственный экземпляр (engine-loaded ini).
 

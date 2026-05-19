@@ -184,11 +184,11 @@ Anthology имеет систему `story_id` (стабильные numeric IDs
 
 **Why this priority**: P3, потому что **большинство story_id уже корректно сопоставлены в Anthology порте**. F4 проверяет и довольно немногое — типичный сценарий: 90% работает из коробки, 10% требует override. US-6 — это **catch-net для regression**.
 
-**Independent Test**: DEV_MODE команда `dump_story_ids` выводит все известные story_id'ы. Сравнить с master-таблицей в `soc_compat_story_ids.ltx` (наш файл) или Anthology base. Конфликты → fix через override. Verify через cross-save check (сейв на 1 час, load → все NPC на правильных местах).
+**Independent Test**: DEV_MODE команда `dump_story_ids` выводит все известные story_id'ы. Сравнить с master-таблицей в `mod_system_storyids.ltx` (наш файл) или Anthology base. Конфликты → fix через override. Verify через cross-save check (сейв на 1 час, load → все NPC на правильных местах).
 
 **Acceptance Scenarios**:
 
-1. **Given** F4 deployed с soc_compat_story_ids.ltx, **When** игрок проходит сюжет, **Then** все ключевые сюжетные NPC (Сидорович/Барин/Сахаров/Доктор/Стрелок) findable через `xr_logic.story_obj_by_id(<known_id>)`.
+1. **Given** F4 deployed с mod_system_storyids.ltx, **When** игрок проходит сюжет, **Then** все ключевые сюжетные NPC (Сидорович/Барин/Сахаров/Доктор/Стрелок) findable через `xr_logic.story_obj_by_id(<known_id>)`.
 2. **Given** игрок сохраняется на 1 час, **When** загружает сейв, **Then** ВСЕ story_id-привязанные объекты (NPC + quest items + переходы) восстанавливаются на правильных позициях с правильными состояниями.
 3. **Given** F2 deployed (Шустрый story_id = `esc_shustryi`), **When** F4 интегрируется, **Then** Шустрый story_id НЕ конфликтует с ТЧ-импортированными NPC (соответствует Constitution мода §8 п.1 — F4 не ломает F2).
 4. **Given** DEV_MODE команда `dump_story_ids`, **When** запускается на Кордоне, **Then** в логе перечислены все active story_id'ы текущей локации (для аудита).
@@ -273,7 +273,7 @@ Anthology имеет систему `story_id` (стабильные numeric IDs
 
 #### Story IDs (US-6)
 
-- **FR-080**: F4 MUST включать `mods-source/Z_SoC_1.2_Dev/gamedata/configs/soc_compat_story_ids.ltx` (или эквивалент Lua module) — таблица миграции ТЧ-story_id'ов в Anomaly free-range.
+- **FR-080**: F4 MUST включать `mods-source/Z_SoC_1.2_Dev/gamedata/configs/mod_system_storyids.ltx` (или эквивалент Lua module) — таблица миграции ТЧ-story_id'ов в Anomaly free-range.
 - **FR-081**: Все ТЧ-портированные story_id'ы MUST мапиться в reserved range `200000..299999` чтобы не пересекаться с Anthology native IDs.
 - **FR-082**: Story IDs привязка MUST сохраняться через save/load цикл — `xrs_show_npc_state <id>` после load возвращает корректное состояние.
 - **FR-083**: F4 MUST НЕ переписывать существующие story_id'ы F1+F2 (Шустрый, Толик, Фанат, Лис).

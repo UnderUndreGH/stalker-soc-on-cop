@@ -152,7 +152,7 @@ F1/F2 (NPC invulnerable) и F3a (HUD) используют **string-based** stor
 
 1. Engine читает save, реконструирует objects.
 2. story_id reapplied automatically — `xr_logic.story_obj_by_id(<id>)` continues to work.
-3. F4 LTX-таблица `soc_compat_story_ids.ltx` — **static**, не пишется в save. Live даже если save был made до F4 deployment? Нет — save файлы pre-F4 не будут иметь mapped objects в range `200000..299999`. Это означает **F4 НЕ совместима с pre-F4 saves** (A-4 — требуется новая игра).
+3. F4 LTX-таблица `mod_system_storyids.ltx` — **static** (DLTX auto-merge при engine startup), не пишется в save. Live даже если save был made до F4 deployment? Нет — save файлы pre-F4 не будут иметь mapped objects в range `200000..299999`. Это означает **F4 НЕ совместима с pre-F4 saves** (A-4 — требуется новая игра).
 
 **Acceptable**: F4 spec phase A-4 явно говорит "сейв-совместимость с ванильным ТЧ не поддерживается". Equivalent применимо к pre-F4 saves в нашем моде.
 
