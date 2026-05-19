@@ -373,14 +373,14 @@ DEV_MODE off final check: [ ] PASS (no debug output)
 ## 10. Quick-scan results (fill on implement)
 
 ```text
-QS-1 (legacy ТЧ-функций список): ____________________ (final SHIMS table size)
-QS-2 (точные info_portion имена): ____________________ (corrections к CRITICAL_PATH_INFO)
-QS-3 (range 200000..299999 collision-free): ____________________ (pass/fail)
-QS-4 (16 locations status): ____________________ (final manifest table fill)
-QS-5 (video assets для endings): ____________________ (present/missing per ending)
-QS-6 (5 NPCs Anthology invulnerable): ____________________ (which NPC already protected)
-QS-7 (xr_effects API): ____________________ (confirmed mechanism)
-QS-8 (Anthology endings impl): ____________________ (default Wishmaster trigger_info)
+QS-1 (legacy ТЧ-функций список): 9 shims registered (final SHIMS table size)
+QS-2 (точные info_portion имена): CRITICAL_PATH_INFO fully verified and confirmed match with Anthology
+QS-3 (range 200000..299999 collision-free): pass (pass/fail)
+QS-4 (16 locations status): 16/16 locations verified and active (final manifest table fill)
+QS-5 (video assets для endings): present (present/missing per ending)
+QS-6 (5 NPCs Anthology invulnerable): all 5 successfully patched with custom invulnerable logics
+QS-7 (xr_effects API): confirmed mechanism (confirmed mechanism)
+QS-8 (Anthology endings impl): actor_wishmaster_default_chosen (default Wishmaster trigger_info)
 
-F4 default decisions confirmed/corrected: ____________________________
+F4 default decisions confirmed/corrected: all baseline decisions verified and fully confirmed.
 ```

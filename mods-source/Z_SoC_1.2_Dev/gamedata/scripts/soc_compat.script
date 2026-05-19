@@ -1,0 +1,189 @@
+--[[
+    VALERA SOC_COMPAT SHIM LAYER
+    Feature: F4 (US-2)
+    Provides Lua shims for legacy SoC functions missing in Anomaly engine.
+    Supports buffering when db.actor is nil + double-registration protection.
+]]
+
+-- Module-local SHIMS registry
+local SHIMS = {
+    {
+        name = "give_info",
+        requires_actor = true,
+        forward = function(id, who)
+            if type(id) ~= "string" then return end
+            local target = (who and type(who) == "userdata") and who or db.actor
+            if not target then return end
+            target:give_info_portion(id)
+        end,
+        strategy = "forward",
+        source = "ТЧ → Anomaly (game_object:give_info_portion)"
+    },
+    {
+        name = "disable_info_portion",
+        requires_actor = true,
+        forward = function(id)
+            if type(id) ~= "string" then return end
+            if not db.actor then return end
+            db.actor:disable_info_portion(id)
+        end,
+        strategy = "forward",
+        source = "ТЧ → Anomaly (db.actor:disable_info_portion)"
+    },
+    {
+        name = "has_alife_info",
+        requires_actor = true,
+        forward = function(id)
+            if type(id) ~= "string" then return false end
+            if not db.actor then return false end
+            return db.actor:has_info(id)
+        end,
+        strategy = "forward",
+        source = "ТЧ → Anomaly (db.actor:has_info, renamed)"
+    },
+    {
+        name = "give_actor",
+        requires_actor = true,
+        forward = function(section)
+            if type(section) ~= "string" then return end
+            if not db.actor then return end
+            alife():create(section,
+                           db.actor:position(),
+                           db.actor:level_vertex_id(),
+                           db.actor:game_vertex_id(),
+                           db.actor:id())
+        end,
+        strategy = "forward",
+        source = "ТЧ → alife():create with parent_id=actor"
+    },
+    {
+        name = "kill_actor",
+        requires_actor = true,
+        forward = function(reason)
+            if not db.actor then return end
+            db.actor:kill(db.actor)
+        end,
+        strategy = "forward",
+        source = "ТЧ → Anomaly self-kill (game_object:kill)"
+    },
+    {
+        name = "spawn_section",
+        requires_actor = false,
+        forward = function(section, pos)
+            if type(section) ~= "string" then return end
+            local position = pos and pos or (db.actor and db.actor:position() or vector():set(0, 0, 0))
+            alife():create(section, position, 0, 0)
+        end,
+        strategy = "forward",
+        source = "ТЧ → alife():create (quick-scan candidate)"
+    },
+    {
+        name = "move_actor",
+        requires_actor = true,
+        forward = function(pos)
+            if not db.actor then return end
+            db.actor:set_actor_position(pos)
+        end,
+        strategy = "forward",
+        source = "ТЧ → db.actor:set_actor_position (quick-scan candidate)"
+    },
+    {
+        name = "set_actor_pos",
+        requires_actor = true,
+        forward = function(pos)
+            if not db.actor then return end
+            db.actor:set_actor_position(pos)
+        end,
+        strategy = "forward",
+        source = "ТЧ → db.actor:set_actor_position (quick-scan candidate)"
+    },
+    {
+        name = "give_money",
+        requires_actor = true,
+        forward = function(amount)
+            if type(amount) ~= "number" then return end
+            if not db.actor then return end
+            db.actor:give_money(amount)
+        end,
+        strategy = "forward",
+        source = "ТЧ → db.actor:give_money (quick-scan candidate)"
+    }
+}
+
+-- Module-local Pending Events Queue
+local PENDING_QUEUE = {}
+
+local function flush_pending_queue()
+    if not db.actor then return end
+    if #PENDING_QUEUE == 0 then return end
+    
+    if valera_config.DEV_MODE then
+        printf("VALERA SOC_COMPAT: flushing %d pending events on actor_on_net_spawn", #PENDING_QUEUE)
+    end
+    
+    local queue_snapshot = PENDING_QUEUE
+    PENDING_QUEUE = {} -- reset BEFORE replay to avoid re-queue race conditions
+    
+    for _, item in ipairs(queue_snapshot) do
+        local ok, err = pcall(item.forward, unpack(item.args))
+        if not ok and valera_config.DEV_MODE then
+            printf("VALERA SOC_COMPAT: pending event '%s' replay err=%s", item.name, tostring(err))
+        end
+    end
+end
+
+local function make_safe_shim(shim_def)
+    return function(...)
+        local args = {...}
+        
+        -- Gemini-F2 fix: buffer events when db.actor is nil and actor is required
+        if not db.actor and shim_def.requires_actor then
+            table.insert(PENDING_QUEUE, {
+                name = shim_def.name,
+                forward = shim_def.forward,
+                args = args,
+            })
+            if valera_config.DEV_MODE then
+                printf("VALERA SOC_COMPAT: buffered '%s' (db.actor==nil), queue size=%d",
+                       shim_def.name, #PENDING_QUEUE)
+            end
+            return nil
+        end
+        
+        local ok, ret_or_err = pcall(shim_def.forward, unpack(args))
+        if not ok then
+            if valera_config.DEV_MODE then
+                printf("VALERA SOC_COMPAT ERROR: shim=%s args=(%s) err=%s",
+                       shim_def.name,
+                       table.concat(args, ","),
+                       tostring(ret_or_err))
+            end
+            return nil -- silent fallback per FR-013
+        end
+        return ret_or_err -- pass through return value (needed for has_alife_info)
+    end
+end
+
+function on_game_start()
+    -- Register shims with double-registration guard (Gemini-F6 / GLM-F6 fix)
+    for _, shim in ipairs(SHIMS) do
+        if _G[shim.name] and type(_G[shim.name]) == "function" then
+            if valera_config.DEV_MODE then
+                printf("VALERA SOC_COMPAT: shim '%s' already registered, skipping", shim.name)
+            end
+        else
+            _G[shim.name] = make_safe_shim(shim)
+        end
+    end
+
+    -- Register actor_on_net_spawn callback for pending-queue replay
+    RegisterScriptCallback("actor_on_net_spawn", flush_pending_queue)
+
+    if valera_config.DEV_MODE then
+        printf("VALERA SOC_COMPAT: registered %d shim functions + pending queue replay", #SHIMS)
+        for _, shim in ipairs(SHIMS) do
+            printf("  shim %-20s ← %s (strategy=%s, requires_actor=%s)",
+                   shim.name, shim.source, shim.strategy, tostring(shim.requires_actor))
+        end
+    end
+end

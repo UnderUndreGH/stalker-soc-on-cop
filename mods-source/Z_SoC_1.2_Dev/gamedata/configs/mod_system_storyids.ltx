@@ -1,0 +1,47 @@
+; mods-source/Z_SoC_1.2_Dev/gamedata/configs/mod_system_storyids.ltx
+; F4 story_id migration table via DLTX override pattern
+;
+; Reserved range: 200000..299999 (mod-specific, не пересекается с Anthology/Anomaly native)
+; Pattern: <readable_name> = <numeric_id>
+;
+; DLTX-механика: `!` prefix в section name делает override-merge с base [story_ids]
+; section (определённой в system.ltx через standard includes). Anomaly engine
+; auto-merges все mod_*.ltx с DLTX-syntax при загрузке config tree.
+
+![story_ids]
+
+; ====================================================================
+; Section A: Сюжетные NPC ТЧ-канона
+; ====================================================================
+
+soc_strelok                = 200000   ; ТЧ Strelok (Стрелок); cutscene на X10
+soc_doctor                 = 200010   ; ТЧ Doctor; Янтарь, lab
+soc_ghost                  = 200020   ; ТЧ Ghost (Призрак); X18 quest
+soc_fang                   = 200030   ; ТЧ Fang (Клык); side quest
+soc_kruglov                = 200040   ; ТЧ Kruglov; Янтарь, side quest
+
+; ====================================================================
+; Section B: Quest items (ТЧ-сюжетные)
+; ====================================================================
+
+soc_strelok_pda            = 200100   ; PDA Стрелка (US-1 critical path item)
+soc_kruglov_documents      = 200110   ; Документы Круглова
+soc_x18_documents          = 200120   ; X18 артефакты-документы
+soc_x16_documents          = 200130   ; X16 artifacts
+soc_decoder                = 200140   ; Decoder Outfit/чип (X10 quest)
+
+; ====================================================================
+; Section C: Cutscene triggers / anchor points
+; ====================================================================
+
+soc_x10_cutscene_anchor    = 200200   ; X10 Strelok cutscene anchor
+soc_sarcophagus_endings    = 200210   ; Финальная точка endings dispatcher
+soc_cnpp_final             = 200220   ; ЧАЭС final cutscene anchor
+
+; ====================================================================
+; Section D: Misc / Reserved
+; ====================================================================
+
+soc_guide                  = 200900   ; Гид/Проводник
+soc_reserved_300           = 200300   ; reserved
+soc_reserved_400           = 200400   ; reserved
