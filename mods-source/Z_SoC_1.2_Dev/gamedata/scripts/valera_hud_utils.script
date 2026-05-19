@@ -1,0 +1,101 @@
+--[[
+    VALERA HUD UTILS (F3a)
+    Stateless helper functions for the 4-bar HUD.
+
+    Functions:
+      find_equipped_outfit(actor) — slot-loop outfit reader (research R-1)
+      read_armor_durability(actor) — nil-safe durability in [0,1]
+      get_screen_size() — device():width()/height() with fallback
+      compute_hud_position(w, h) — right-bottom anchor formula (research R-2)
+      clamp01(v) — nil-safe [0,1] clamp (FR-033)
+      lerp_toward(current, target, max_delta, instant_when) — hybrid animation (FR-005)
+      log_verbose(fmt, ...) — per-frame log gated by DEV_F3A_VERBOSE
+]]
+
+local config = valera_hud_config
+
+--------------------------------------------------------------------------
+-- Outfit reading (research R-1: slot-loop, independent of slot_active_7)
+--------------------------------------------------------------------------
+
+function find_equipped_outfit(actor)
+    if not actor then return nil end
+    for slot_idx = 1, 14 do
+        local item = actor:item_in_slot(slot_idx)
+        if item and IsOutfit(item) then
+            return item
+        end
+    end
+    return nil
+end
+
+function read_armor_durability(actor)
+    local outfit = find_equipped_outfit(actor)
+    if not outfit then return 0 end
+    local cond = outfit:condition()
+    if type(cond) ~= "number" then return 0 end  -- nil-safe (review fix)
+    return cond
+end
+
+--------------------------------------------------------------------------
+-- Resolution adapter (research R-2)
+--------------------------------------------------------------------------
+
+function get_screen_size()
+    local w = device():width()
+    local h = device():height()
+    -- Fallback for early init / broken device API
+    if not w or w == 0 then w = config.BASE_RES_W end
+    if not h or h == 0 then h = config.BASE_RES_H end
+    return w, h
+end
+
+function compute_hud_position(screen_w, screen_h)
+    local x = screen_w - config.OFFSET_RIGHT
+    local y = screen_h - config.OFFSET_BOTTOM
+    return x, y
+end
+
+--------------------------------------------------------------------------
+-- Animation helpers (research R-3: hybrid — instant danger, lerp recovery)
+--------------------------------------------------------------------------
+
+function clamp01(v)
+    if type(v) ~= "number" then return 0 end  -- nil-safe (review fix)
+    if v < 0 then return 0 end
+    if v > 1 then return 1 end
+    return v
+end
+
+function lerp_toward(current, target, max_delta, instant_when)
+    -- Per-bar danger direction (FR-005 review fix):
+    --   "decrease" (HP/armor/stamina): instant when target drops (danger)
+    --   "increase" (radiation):         instant when target rises (danger)
+    if instant_when == "increase" then
+        if target >= current then
+            return target   -- radiation danger: instant up
+        end
+    else  -- "decrease" (default)
+        if current >= target then
+            return target   -- HP/armor/stamina danger: instant down
+        end
+    end
+    -- Recovery direction: smooth lerp
+    local diff = target - current
+    local abs_diff = math.abs(diff)
+    if abs_diff <= max_delta then
+        return target
+    end
+    local sign = diff > 0 and 1 or -1
+    return current + max_delta * sign
+end
+
+--------------------------------------------------------------------------
+-- Logging helper (FR-042 + INV-CB8: double-gate for per-frame spam)
+--------------------------------------------------------------------------
+
+function log_verbose(fmt, ...)
+    if valera_config.DEV_MODE and valera_config.DEV_F3A_VERBOSE then
+        printf(fmt, ...)
+    end
+end

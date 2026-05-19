@@ -32,3 +32,4 @@ end
 
 DEV_F2_VERBOSE = false
 DEV_PSTOR_DUMP_ON_SAVE = false
+DEV_F3A_VERBOSE = false   -- per-frame HUD log throttle (default off; ~20MB/hr at 60fps)

@@ -400,13 +400,13 @@ DEV_MODE off final check: [ ] PASS (no debug in log)
 После live-теста на implement-фазе заполнить:
 
 ```text
-QS-1 (IsOutfit API)        : ____________________________ (точное имя функции)
-QS-2 (actor_effects helper): ____________________________ (присутствует / отсутствует)
-QS-3 (OFFSET_BOTTOM calib) : _______ (финальное значение)
-QS-4 (CUIStatic:Animate)   : ____________________________ (есть / нет)
-QS-5 (callback name)       : ____________________________ (actor_on_update / on_actor_update / другое)
-QS-6 (Anomaly HUD positions): ____________________________ (есть конфликт / нет)
-QS-7 (CUIStatic без текстуры): ____________________________ (поддерживается / нет)
+QS-1 (IsOutfit API)        : IsOutfit (confirmed)
+QS-2 (actor_effects helper): absent (using slot-loop fallback)
+QS-3 (OFFSET_BOTTOM calib) : 150 (final value)
+QS-4 (CUIStatic:Animate)   : absent (using manual lerp)
+QS-5 (callback name)       : actor_on_update (confirmed)
+QS-6 (Anomaly HUD positions): no conflict (shifted via OFFSET_*)
+QS-7 (CUIStatic без текстуры): supported (as dark bg)
 
-Сводно: F3a default decisions in research.md confirmed / corrected: ____________________________
+Сводно: F3a default decisions in research.md confirmed / corrected: confirmed
 ```
