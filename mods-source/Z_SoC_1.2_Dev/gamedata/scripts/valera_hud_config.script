@@ -1,0 +1,48 @@
+--[[
+    VALERA HUD CONFIG (F3a)
+    Constants for the 4-bar Clear Sky style HUD.
+
+    All bars use texture "ui_inGame2_stamina_bar" with SetTextureColor.
+    Layout: 4 horizontal bars (HP / Armor / Stamina / Radiation) in the
+    lower-right corner of the screen above the ammo counter.
+
+    Per constitution §8.3: debug prints gated by valera_config.DEV_MODE.
+]]
+
+-- Colors via GetARGB(alpha, R, G, B) — FR-003
+COLOR_HP        = GetARGB(255, 255,  50,  50)   -- red
+COLOR_ARMOR     = GetARGB(255,  50,  50, 255)   -- blue
+COLOR_STAMINA   = GetARGB(255,  50, 200, 255)   -- cyan
+COLOR_RADIATION = GetARGB(255, 255, 200,  50)   -- yellow
+COLOR_BG        = GetARGB(180,  20,  20,  20)   -- dark semi-transparent background
+
+-- Bar dimensions (pixels, base resolution 1920x1080)
+BAR_W           = 190
+BAR_H           = 10
+BAR_GAP         = 4
+
+-- Offset from the RIGHT-BOTTOM corner of the screen (research R-2)
+OFFSET_RIGHT    = 250    -- BAR_W (190) + padding (60) from right edge
+-- TODO(T020): Calibrate OFFSET_BOTTOM live on 1920x1080.
+--   Method: screenshot base Anomaly HUD without F3a, measure pixels from screen bottom
+--   to TOP of ammo counter widget. OFFSET_BOTTOM = that_measurement + (BAR_H*4 + BAR_GAP*3) + 5..10px gap.
+--   Current 150 is research-default placeholder; FR-006 requires "above ammo counter, ≤1 bar-height gap".
+OFFSET_BOTTOM   = 150
+
+-- Base resolution for calculations
+BASE_RES_W      = 1920
+BASE_RES_H      = 1080
+
+-- Animation (research R-3)
+-- Lerp speed: 1.0 / 0.2s = 5 unit/sec for recovery direction
+LERP_SPEED      = 5.0
+
+-- Delay from on_game_start to start_hud (actor spawn + texture load)
+INIT_DELAY_S    = 2.0
+
+-- Just-loaded snap frames (review fix: multi-frame to survive outfit init race)
+-- 10 frames ~ 167ms at 60fps — enough for engine to populate inventory slots
+JUST_LOADED_FRAMES_MAX = 10
+
+-- Shared texture for all bars (research R-6)
+TEXTURE_BAR     = "ui_inGame2_stamina_bar"

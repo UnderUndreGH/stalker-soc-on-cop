@@ -1,156 +1,362 @@
 --[[
-    HUD SOC REPLACEMENT (Valera Edition v10.0 - Stamina Texture)
+    HUD SOC REPLACEMENT (Valera Edition v11.0 - Bar Class Architecture)
     
-    ДИАГНОЗ:
-    Текстура ui_minimap_point имеет собственный цвет (желтый), 
-    поэтому не красится скриптом корректно.
+    Rewrite with Bar class, SoCHUD class, and all callbacks.
+    No text labels (FR-008). Debug prints gated by valera_config.DEV_MODE (FR-042).
+    Per-frame verbose logs use valera_hud_utils.log_verbose (FR-042, INV-CB8).
     
-    ЛЕЧЕНИЕ:
-    Используем "ui_inGame2_stamina_bar". Это градиентная белая полоска.
-    Она идеально подходит для индикаторов и точно реагирует на SetTextureColor.
+    FR-034: bg is ALWAYS Show(true). ONLY fill hides when displayed_value <= 0.
+            This ensures exactly 4 dark background tracks are always visible.
 ]]
 
+local config = valera_hud_config
+local utils  = valera_hud_utils
+local vcfg   = valera_config
+
+----------------------------------------------------------------------
+-- MODULE-LEVEL VARIABLES
+----------------------------------------------------------------------
 local hud_instance = nil
+local gui_depth    = 0
+-- last_update_time переехал в SoCHUD instance (review fix Issue #5: instance state, not module-level)
 
-function on_game_start()
-    RegisterScriptCallback("actor_on_net_destroy", actor_on_net_destroy)
-    RegisterScriptCallback("GUI_on_show", update_hud)
-    RegisterScriptCallback("GUI_on_hide", update_hud)
-    
-    -- Задержка чуть больше, чтобы прогрузились текстуры
-    CreateTimeEvent("soc_hud_start", "soc_hud_start", 2.0, function()
-        start_hud()
-        return true
-    end)
+----------------------------------------------------------------------
+-- BAR CLASS
+----------------------------------------------------------------------
+
+-- Whitelist (data-model V-B1): SoCHUD:Init creates exactly these 4 names.
+local VALID_BAR_NAMES = { health = true, armor = true, stamina = true, radiation = true }
+
+class "Bar"
+
+function Bar:__init(parent_hud)
+    self.parent = parent_hud
+    self.bg     = nil
+    self.fill   = nil
+    self.target_value    = 0
+    self.displayed_value = 0
+    self.max_w           = 0
+    self.instant_when    = nil
 end
 
-function start_hud()
-    if not hud_instance then
-        hud_instance = SoCHUD()
-        get_hud():AddDialogToRender(hud_instance)
-        printf("VALERA HUD: STARTED V10")
+function Bar:Init(name, color, max_w, height, offset_y, instant_when)
+    -- V-B1: reject unknown names (caller is SoCHUD:Init, defensive)
+    if not VALID_BAR_NAMES[name] then
+        if vcfg.DEV_MODE then
+            printf("VALERA HUD: Bar:Init invalid name=%s (allowed: health/armor/stamina/radiation)",
+                tostring(name))
+        end
+        return
+    end
+
+    self.name         = name
+    self.color        = color
+    self.max_w        = max_w
+    self.height       = height
+    self.offset_y     = offset_y
+    self.instant_when = instant_when
+    self.target_value    = 0
+    self.displayed_value = 0
+
+    -- Frect:set(l, t, r, b) — corners, not (x,y,w,h). Gemini PR#6 fix.
+    local rect_top    = offset_y
+    local rect_bottom = offset_y + height
+
+    -- === 1. BACKGROUND (always visible, dark track) ===
+    self.bg = CUIStatic()
+    self.bg:SetAutoDelete(true)
+    self.bg:SetWndRect(Frect():set(0, rect_top, max_w, rect_bottom))
+    self.bg:InitTexture(config.TEXTURE_BAR)
+    self.bg:SetTextureColor(config.COLOR_BG)
+    self.bg:SetStretchTexture(true)
+    self.parent:AttachChild(self.bg)
+    -- FR-034: bg is ALWAYS shown
+    self.bg:Show(true)
+
+    -- === 2. FILL (colored, width animates) ===
+    self.fill = CUIStatic()
+    self.fill:SetAutoDelete(true)
+    self.fill:SetWndRect(Frect():set(0, rect_top, max_w, rect_bottom))
+    self.fill:InitTexture(config.TEXTURE_BAR)
+    self.fill:SetTextureColor(color)
+    self.fill:SetStretchTexture(true)
+    self.parent:AttachChild(self.fill)
+    self.fill:Show(false)  -- start hidden; shown when value > 0
+end
+
+function Bar:UpdateValue(target_value, dt, just_loaded)
+    -- (a) Clamp target to [0..1], nil-safe
+    local target = utils.clamp01(target_value)
+
+    -- (b) If just_loaded: instant snap
+    if just_loaded then
+        self.displayed_value = target
+    else
+        -- (c) Smooth lerp toward target
+        self.displayed_value = utils.lerp_toward(
+            self.displayed_value,
+            target,
+            config.LERP_SPEED * dt,
+            self.instant_when
+        )
+    end
+
+    -- (d) FR-034: bg is ALWAYS Show(true)
+    self.bg:Show(true)
+
+    -- (e) Fill visibility and width
+    if self.displayed_value > 0 then
+        self.fill:Show(true)
+        local new_w = math.max(1, math.ceil(self.max_w * self.displayed_value))
+        -- Frect:set(l, t, r, b) — Gemini PR#6 fix (was passing height as bottom)
+        self.fill:SetWndRect(Frect():set(0, self.offset_y, new_w, self.offset_y + self.height))
+    else
+        self.fill:Show(false)
     end
 end
 
-function actor_on_net_destroy()
-    if hud_instance then
-        get_hud():RemoveDialogToRender(hud_instance)
-        hud_instance = nil
+function Bar:Destroy()
+    if self.bg then
+        self.bg = nil
     end
-end
-
-function update_hud()
-    if hud_instance then
-        hud_instance:Update()
+    if self.fill then
+        self.fill = nil
     end
+    self.parent = nil
 end
 
 ----------------------------------------------------------------------
--- КЛАСС ОТРИСОВКИ
+-- SOCHUD CLASS (inherits CUIScriptWnd)
 ----------------------------------------------------------------------
 class "SoCHUD" (CUIScriptWnd)
 
 function SoCHUD:__init() super()
-    -- Координаты блока (Правый нижний угол)
-    local x, y = 830, 620
-    local w, h = 190, 150
-    
-    self:SetWndRect(Frect():set(x, y, w, h))
+    self.bars               = {}
+    self.just_loaded_frames = 0
+    self.last_update_time   = nil  -- instance state for dt computation (review fix Issue #5)
+end
+
+function SoCHUD:Init(x, y, w, h)
+    -- Frect:set(l, t, r, b) — Gemini PR#6 fix. With x=1670, w=190 the old (x,y,w,h)
+    -- call produced right=190 < left=1670 → window invisible.
+    self:SetWndRect(Frect():set(x, y, x + w, y + h))
     self:SetAutoDelete(true)
-    self:Enable(false) 
-    
-    self.bars = {}
-    
-    local bar_w = 140
-    local bar_h = 10 
-    local gap = 20
-    local start_x = 10
-    local start_y = 10
+    self:Enable(false)
 
-    -- Цвета (Alpha=255)
-    -- Здоровье (Красный)
-    self:CreateBar("health", start_x, start_y, bar_w, bar_h, GetARGB(255, 255, 50, 50), "HP")
-    -- Броня (Синий)
-    self:CreateBar("armor", start_x, start_y + gap, bar_w, bar_h, GetARGB(255, 50, 50, 255), "ARM")
-    -- Выносливость (Голубой)
-    self:CreateBar("stamina", start_x, start_y + gap*2, bar_w, bar_h, GetARGB(255, 50, 200, 255), "PWR")
-    -- Радиация (Желтый)
-    self:CreateBar("rad", start_x, start_y + gap*3, bar_w, bar_h, GetARGB(255, 255, 200, 50), "RAD")
+    -- Create 4 bars
+    -- Health bar at offset_y=0, instant on decrease
+    self.bars.health = Bar(self)
+    self.bars.health:Init(
+        "health",
+        config.COLOR_HP,
+        config.BAR_W,
+        config.BAR_H,
+        0,
+        "decrease"
+    )
+
+    -- Armor bar at offset_y = BAR_H + BAR_GAP, instant on decrease
+    self.bars.armor = Bar(self)
+    self.bars.armor:Init(
+        "armor",
+        config.COLOR_ARMOR,
+        config.BAR_W,
+        config.BAR_H,
+        config.BAR_H + config.BAR_GAP,
+        "decrease"
+    )
+
+    -- Stamina bar at offset_y = 2*(BAR_H + BAR_GAP), instant on decrease
+    self.bars.stamina = Bar(self)
+    self.bars.stamina:Init(
+        "stamina",
+        config.COLOR_STAMINA,
+        config.BAR_W,
+        config.BAR_H,
+        2 * (config.BAR_H + config.BAR_GAP),
+        "decrease"
+    )
+
+    -- Radiation bar at offset_y = 3*(BAR_H + BAR_GAP), instant on increase
+    self.bars.radiation = Bar(self)
+    self.bars.radiation:Init(
+        "radiation",
+        config.COLOR_RADIATION,
+        config.BAR_W,
+        config.BAR_H,
+        3 * (config.BAR_H + config.BAR_GAP),
+        "increase"
+    )
+
+    -- Mark first N frames as "just loaded" for instant snap (FR-031, I-B4)
+    self.just_loaded_frames = config.JUST_LOADED_FRAMES_MAX
+    self.last_update_time   = time_global() / 1000
+
+    -- Issue #2 fix: explicit Show(true). Engine default visibility varies between Anomaly builds;
+    -- on_actor_update gates через :IsShown() — без явного Show мы рискуем silent dead HUD.
+    self:Show(true)
 end
 
-function SoCHUD:CreateBar(name, x, y, w, h, color, label_text)
-    local t = {}
-    
-    -- === 1. ФОН (Темный) ===
-    t.bg = CUIStatic()
-    t.bg:SetAutoDelete(true)
-    t.bg:SetWndRect(Frect():set(x, y, w, h))
-    t.bg:InitTexture("ui_inGame2_stamina_bar") 
-    t.bg:SetTextureColor(GetARGB(150, 40, 40, 40)) -- Полупрозрачный фон
-    t.bg:SetStretchTexture(true)
-    self:AttachChild(t.bg)
-    
-    
-    -- === 2. ПОЛОСКА (Цветная) ===
-    t.bar = CUIStatic()
-    t.bar:SetAutoDelete(true)
-    t.bar:SetWndRect(Frect():set(x, y, w, h))
-    t.bar:InitTexture("ui_inGame2_stamina_bar")
-    t.bar:SetTextureColor(color)
-    t.bar:SetStretchTexture(true)
-    self:AttachChild(t.bar)
-    
-    
-    -- === 3. ТЕКСТ ===
-    t.txt = CUIStatic()
-    t.txt:SetAutoDelete(true)
-    t.txt:SetWndRect(Frect():set(x, y - 13, w, 15))
-    -- Фон текста полностью прозрачный
-    t.txt:InitTexture("ui_inGame2_stamina_bar") 
-    t.txt:SetTextureColor(GetARGB(0, 0, 0, 0)) 
-    
-    t.txt:TextControl():SetText(label_text)
-    t.txt:TextControl():SetFont(GetFontLetterica16Russian())
-    t.txt:TextControl():SetTextColor(GetARGB(255, 255, 255, 255))
-    
-    self:AttachChild(t.txt)
-    
-    t.max_w = w 
-    t.orig_rect = {x=x, y=y, h=h}
-    self.bars[name] = t
-end
-
-function SoCHUD:Update()
+function SoCHUD:Update(dt)
     if not db.actor then return end
-    
-    local hp = db.actor.health or 1
-    
-    local outfit = db.actor:item_in_slot(7)
-    local armor_val = 0
-    if outfit then armor_val = outfit:condition() end
-    
-    local pwr = db.actor.power or 1
-    local rad = db.actor.radiation or 0
-    
-    self:UpdateBar("health", hp)
-    self:UpdateBar("armor", armor_val)
-    self:UpdateBar("stamina", pwr)
-    self:UpdateBar("rad", rad)
+
+    -- Decrement just-loaded counter
+    local just_loaded = false
+    if self.just_loaded_frames > 0 then
+        self.just_loaded_frames = self.just_loaded_frames - 1
+        just_loaded = true
+    end
+
+    -- Read actor values (nil-safe: default to 1 for HP/power, 0 for armor/radiation)
+    local health    = db.actor.health     or 1
+    local armor     = utils.read_armor_durability(db.actor)
+    local stamina   = db.actor.power      or 1
+    local radiation = db.actor.radiation   or 0
+
+    -- Verbose per-frame logging (FR-042, INV-CB8).
+    -- Gate-twice: outer if skips string.format + tostring arg evaluation when verbose=off
+    -- (Issue #1 fix: avoid 200-300μs/sec wasted on format in production).
+    if vcfg.DEV_F3A_VERBOSE then
+        utils.log_verbose(
+            "HUD Update: hp=%.3f armor=%.3f pwr=%.3f rad=%.3f dt=%.4f jl=%s",
+            health, armor, stamina, radiation, dt, tostring(just_loaded)
+        )
+    end
+
+    -- Update each bar
+    self.bars.health:UpdateValue(health, dt, just_loaded)
+    self.bars.armor:UpdateValue(armor, dt, just_loaded)
+    self.bars.stamina:UpdateValue(stamina, dt, just_loaded)
+    self.bars.radiation:UpdateValue(radiation, dt, just_loaded)
 end
 
-function SoCHUD:UpdateBar(name, percent)
-    local b = self.bars[name]
-    if not b then return end
-    
-    if percent < 0 then percent = 0 end
-    if percent > 1 then percent = 1 end
-    
-    local new_w = math.ceil(b.max_w * percent)
-    
-    if new_w < 1 then 
-        b.bar:Show(false) -- Скрываем, если 0
-    else
-        b.bar:Show(true)
-        b.bar:SetWndRect(Frect():set(b.orig_rect.x, b.orig_rect.y, new_w, b.orig_rect.h))
+----------------------------------------------------------------------
+-- MODULE FUNCTIONS
+----------------------------------------------------------------------
+
+function on_game_start()
+    -- Register 4 callbacks
+    RegisterScriptCallback("actor_on_update",     on_actor_update)
+    RegisterScriptCallback("GUI_on_show",          on_gui_show)
+    RegisterScriptCallback("GUI_on_hide",          on_gui_hide)
+    RegisterScriptCallback("actor_on_net_destroy", on_actor_net_destroy)
+
+    -- Delayed HUD init
+    CreateTimeEvent("soc_hud_start", "soc_hud_start", config.INIT_DELAY_S, function()
+        start_hud()
+        return true  -- one-shot: return true to remove the event
+    end)
+
+    if vcfg.DEV_MODE then
+        printf("VALERA HUD: on_game_start registered, delay=%.1fs", config.INIT_DELAY_S)
     end
+end
+
+function start_hud()
+    -- IDEMPOTENT: destroy existing instance first
+    if hud_instance then
+        destroy_hud()
+    end
+
+    -- Compute HUD position from screen size
+    local screen_w, screen_h = utils.get_screen_size()
+    local hud_x, hud_y = utils.compute_hud_position(screen_w, screen_h)
+
+    -- Total HUD window height: 4 bars + 3 gaps
+    local total_h = 4 * config.BAR_H + 3 * config.BAR_GAP
+
+    -- Nil-check get_hud()
+    local hud = get_hud()
+    if not hud then
+        if vcfg.DEV_MODE then
+            printf("VALERA HUD: start_hud aborted - get_hud() returned nil")
+        end
+        return
+    end
+
+    -- Create, init, and register for rendering
+    hud_instance = SoCHUD()
+    hud_instance:Init(hud_x, hud_y, config.BAR_W, total_h)
+    hud:AddDialogToRender(hud_instance)
+
+    if vcfg.DEV_MODE then
+        printf("VALERA HUD: STARTED v11 at (%d,%d) screen %dx%d", hud_x, hud_y, screen_w, screen_h)
+    end
+end
+
+function destroy_hud()
+    local hud = get_hud()
+    if hud and hud_instance then
+        hud:RemoveDialogToRender(hud_instance)
+        -- Issue #6 fix: defensive Bar:Destroy() loop (SetAutoDelete is best-effort)
+        if hud_instance.bars then
+            for _, bar in pairs(hud_instance.bars) do
+                bar:Destroy()
+            end
+        end
+    end
+
+    hud_instance = nil
+    gui_depth    = 0
+    -- last_update_time gone with hud_instance (instance-level now)
+
+    if vcfg.DEV_MODE then
+        printf("VALERA HUD: DESTROYED")
+    end
+end
+
+function on_actor_update()
+    -- Guard: no instance or not shown
+    if not hud_instance then return end
+    if not hud_instance:IsShown() then return end
+
+    -- Compute delta time from INSTANCE state (review fix Issue #5)
+    local now = time_global() / 1000
+    local dt  = 0
+    if hud_instance.last_update_time then
+        dt = now - hud_instance.last_update_time
+    end
+    hud_instance.last_update_time = now
+
+    -- Guard against negative dt (e.g. time_global wraparound)
+    if dt < 0 then
+        dt = 0
+    end
+
+    hud_instance:Update(dt)
+end
+
+function on_gui_show()
+    -- Increment depth counter
+    gui_depth = gui_depth + 1
+
+    -- When first GUI element opens, hide HUD
+    if gui_depth == 1 and hud_instance then
+        hud_instance:Show(false)
+    end
+
+    if vcfg.DEV_MODE then
+        printf("VALERA HUD: GUI SHOW depth=" .. tostring(gui_depth))
+    end
+end
+
+function on_gui_hide()
+    -- Decrement depth counter, floor at 0
+    gui_depth = gui_depth - 1
+    if gui_depth < 0 then
+        gui_depth = 0
+    end
+
+    -- When all GUI elements closed, show HUD
+    if gui_depth == 0 and hud_instance then
+        hud_instance:Show(true)
+    end
+
+    if vcfg.DEV_MODE then
+        printf("VALERA HUD: GUI HIDE depth=" .. tostring(gui_depth))
+    end
+end
+
+function on_actor_net_destroy()
+    destroy_hud()
 end
