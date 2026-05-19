@@ -16,13 +16,17 @@ local vcfg   = valera_config
 ----------------------------------------------------------------------
 -- MODULE-LEVEL VARIABLES
 ----------------------------------------------------------------------
-local hud_instance     = nil
-local last_update_time = nil
-local gui_depth        = 0
+local hud_instance = nil
+local gui_depth    = 0
+-- last_update_time переехал в SoCHUD instance (review fix Issue #5: instance state, not module-level)
 
 ----------------------------------------------------------------------
 -- BAR CLASS
 ----------------------------------------------------------------------
+
+-- Whitelist (data-model V-B1): SoCHUD:Init creates exactly these 4 names.
+local VALID_BAR_NAMES = { health = true, armor = true, stamina = true, radiation = true }
+
 class "Bar"
 
 function Bar:__init(parent_hud)
@@ -36,6 +40,15 @@ function Bar:__init(parent_hud)
 end
 
 function Bar:Init(name, color, max_w, height, offset_y, instant_when)
+    -- V-B1: reject unknown names (caller is SoCHUD:Init, defensive)
+    if not VALID_BAR_NAMES[name] then
+        if vcfg.DEV_MODE then
+            printf("VALERA HUD: Bar:Init invalid name=%s (allowed: health/armor/stamina/radiation)",
+                tostring(name))
+        end
+        return
+    end
+
     self.name         = name
     self.color        = color
     self.max_w        = max_w
@@ -113,8 +126,9 @@ end
 class "SoCHUD" (CUIScriptWnd)
 
 function SoCHUD:__init() super()
-    self.bars              = {}
+    self.bars               = {}
     self.just_loaded_frames = 0
+    self.last_update_time   = nil  -- instance state for dt computation (review fix Issue #5)
 end
 
 function SoCHUD:Init(x, y, w, h)
@@ -167,9 +181,13 @@ function SoCHUD:Init(x, y, w, h)
         "increase"
     )
 
-    -- Mark first N frames as "just loaded" for instant snap
+    -- Mark first N frames as "just loaded" for instant snap (FR-031, I-B4)
     self.just_loaded_frames = config.JUST_LOADED_FRAMES_MAX
-    last_update_time = time_global() / 1000
+    self.last_update_time   = time_global() / 1000
+
+    -- Issue #2 fix: explicit Show(true). Engine default visibility varies between Anomaly builds;
+    -- on_actor_update gates через :IsShown() — без явного Show мы рискуем silent dead HUD.
+    self:Show(true)
 end
 
 function SoCHUD:Update(dt)
@@ -188,13 +206,15 @@ function SoCHUD:Update(dt)
     local stamina   = db.actor.power      or 1
     local radiation = db.actor.radiation   or 0
 
-    -- Verbose per-frame logging (FR-042, INV-CB8)
-    utils.log_verbose(
-        string.format(
+    -- Verbose per-frame logging (FR-042, INV-CB8).
+    -- Gate-twice: outer if skips string.format + tostring arg evaluation when verbose=off
+    -- (Issue #1 fix: avoid 200-300μs/sec wasted on format in production).
+    if vcfg.DEV_F3A_VERBOSE then
+        utils.log_verbose(
             "HUD Update: hp=%.3f armor=%.3f pwr=%.3f rad=%.3f dt=%.4f jl=%s",
             health, armor, stamina, radiation, dt, tostring(just_loaded)
         )
-    )
+    end
 
     -- Update each bar
     self.bars.health:UpdateValue(health, dt, just_loaded)
@@ -261,11 +281,17 @@ function destroy_hud()
     local hud = get_hud()
     if hud and hud_instance then
         hud:RemoveDialogToRender(hud_instance)
+        -- Issue #6 fix: defensive Bar:Destroy() loop (SetAutoDelete is best-effort)
+        if hud_instance.bars then
+            for _, bar in pairs(hud_instance.bars) do
+                bar:Destroy()
+            end
+        end
     end
 
-    hud_instance     = nil
-    last_update_time = nil
-    gui_depth        = 0
+    hud_instance = nil
+    gui_depth    = 0
+    -- last_update_time gone with hud_instance (instance-level now)
 
     if vcfg.DEV_MODE then
         printf("VALERA HUD: DESTROYED")
@@ -277,15 +303,15 @@ function on_actor_update()
     if not hud_instance then return end
     if not hud_instance:IsShown() then return end
 
-    -- Compute delta time
+    -- Compute delta time from INSTANCE state (review fix Issue #5)
     local now = time_global() / 1000
     local dt  = 0
-    if last_update_time then
-        dt = now - last_update_time
+    if hud_instance.last_update_time then
+        dt = now - hud_instance.last_update_time
     end
-    last_update_time = now
+    hud_instance.last_update_time = now
 
-    -- Guard against negative dt (e.g. time wrap)
+    -- Guard against negative dt (e.g. time_global wraparound)
     if dt < 0 then
         dt = 0
     end

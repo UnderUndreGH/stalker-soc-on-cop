@@ -22,8 +22,12 @@ BAR_H           = 10
 BAR_GAP         = 4
 
 -- Offset from the RIGHT-BOTTOM corner of the screen (research R-2)
-OFFSET_RIGHT    = 250    -- BAR_W + padding from right edge
-OFFSET_BOTTOM   = 150    -- height above ammo counter (calibrated in T020)
+OFFSET_RIGHT    = 250    -- BAR_W (190) + padding (60) from right edge
+-- TODO(T020): Calibrate OFFSET_BOTTOM live on 1920x1080.
+--   Method: screenshot base Anomaly HUD without F3a, measure pixels from screen bottom
+--   to TOP of ammo counter widget. OFFSET_BOTTOM = that_measurement + (BAR_H*4 + BAR_GAP*3) + 5..10px gap.
+--   Current 150 is research-default placeholder; FR-006 requires "above ammo counter, ≤1 bar-height gap".
+OFFSET_BOTTOM   = 150
 
 -- Base resolution for calculations
 BASE_RES_W      = 1920
