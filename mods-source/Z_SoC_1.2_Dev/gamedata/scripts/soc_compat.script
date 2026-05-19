@@ -71,7 +71,9 @@ local SHIMS = {
         requires_actor = false,
         forward = function(section, pos)
             if type(section) ~= "string" then return end
-            local position = pos and pos or (db.actor and db.actor:position() or vector():set(0, 0, 0))
+            -- Issue #9 fix: bail если нет ни pos ни actor (избегаем spawn at world origin (0,0,0))
+            if not pos and not db.actor then return end
+            local position = pos or db.actor:position()
             alife():create(section, position, 0, 0)
         end,
         strategy = "forward",
@@ -113,6 +115,15 @@ local SHIMS = {
 -- Module-local Pending Events Queue
 local PENDING_QUEUE = {}
 
+-- Issue #4 fix: safe args→string converter (избегаем table.concat crash при userdata args)
+local function args_to_str(args)
+    local parts = {}
+    for _, a in ipairs(args) do
+        table.insert(parts, tostring(a))
+    end
+    return table.concat(parts, ",")
+end
+
 local function flush_pending_queue()
     if not db.actor then return end
     if #PENDING_QUEUE == 0 then return end
@@ -153,9 +164,10 @@ local function make_safe_shim(shim_def)
         local ok, ret_or_err = pcall(shim_def.forward, unpack(args))
         if not ok then
             if valera_config.DEV_MODE then
+                -- Issue #4 fix: args_to_str helper вместо table.concat (защита от userdata args)
                 printf("VALERA SOC_COMPAT ERROR: shim=%s args=(%s) err=%s",
                        shim_def.name,
-                       table.concat(args, ","),
+                       args_to_str(args),
                        tostring(ret_or_err))
             end
             return nil -- silent fallback per FR-013

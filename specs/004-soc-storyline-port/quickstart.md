@@ -236,7 +236,7 @@ VALERA SOC_COMPAT: registered 5 shim functions
 В DEV_MODE через console (после загрузки игры, на любой локации):
 
 ```text
-~ exec xr_effects.force_ending wishmaster_default
+~ exec xr_effects.force_ending_f4 wishmaster_default
 ```
 
 Verify:
@@ -247,12 +247,12 @@ Verify:
 Перезагрузить игру, повторить для остальных 6:
 
 ```text
-~ exec xr_effects.force_ending wishmaster_riches
-~ exec xr_effects.force_ending wishmaster_immortality
-~ exec xr_effects.force_ending wishmaster_insight
-~ exec xr_effects.force_ending wishmaster_mirror
-~ exec xr_effects.force_ending monolith
-~ exec xr_effects.force_ending true_strelok
+~ exec xr_effects.force_ending_f4 wishmaster_riches
+~ exec xr_effects.force_ending_f4 wishmaster_immortality
+~ exec xr_effects.force_ending_f4 wishmaster_insight
+~ exec xr_effects.force_ending_f4 wishmaster_mirror
+~ exec xr_effects.force_ending_f4 monolith
+~ exec xr_effects.force_ending_f4 true_strelok
 ```
 
 **Acceptance SC-042**: 7/7 endings triggered + game-over reached → ✓
@@ -318,7 +318,7 @@ VALERA SOC_COMPAT audit complete: N objects in range.
 | `exec xr_effects.dump_story_ids` | Audit story_ids в range 200000..299999 | SC-050 |
 | `exec xr_effects.dump_info_portions` | List активных info_portion'ов из known set | US-1 debug |
 | `exec xr_effects.jump_to_level_f4 <name>` | Перенос на любую локацию | SC-020 |
-| `exec xr_effects.force_ending <name>` | Trigger один из 7 endings | SC-042 |
+| `exec xr_effects.force_ending_f4 <name>` | Trigger один из 7 endings | SC-042 |
 
 При `DEV_MODE = false` все команды no-op silently.
 

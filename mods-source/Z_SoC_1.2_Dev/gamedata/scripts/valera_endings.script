@@ -96,7 +96,9 @@ local function safe_call(label, fn, ...)
 end
 
 -- Core endings dispatcher
-function play_ending(name)
+-- Issue #6 fix: local — вызывается только из force_ending (lexical scope) и on_game_start recovery в этом же файле.
+-- Если Anthology native endings нужно интегрировать — exposed через valera_endings.play_ending = play_ending в конце файла.
+local function play_ending(name)
     local e = ENDINGS[name]
     if not e then
         if valera_config.DEV_MODE then
@@ -157,10 +159,12 @@ function force_ending(name)
     end
     
     if not db.actor then return end
-    
-    -- Force trigger_info active
-    db.actor:give_info_portion(e.trigger_info)
-    
+
+    -- Issue #6 fix: pcall wrapper для trigger_info — mirror safe_call pattern из play_ending
+    safe_call("give_info_portion(trigger)", function()
+        db.actor:give_info_portion(e.trigger_info)
+    end)
+
     printf("VALERA ENDINGS force_ending: triggered '%s' (trigger_info='%s')", name, e.trigger_info)
     
     -- Play ending scenario

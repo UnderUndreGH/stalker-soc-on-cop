@@ -3,11 +3,14 @@
     Feature: F4 (FR-093)
     Provides developer console commands for testing F4 storyline port.
     All commands are strictly gated behind valera_config.DEV_MODE.
+
+    Issue #1 fix (2026-05-19): все функции local + xr_effects registration с _f4 suffix
+    для предотвращения collision с Anthology native xr_effects.<name>.
 ]]
 
 -- Function: dump_story_ids
 -- Purpose: lists all spawned story_ids from mod_system_storyids.ltx for audit
-function dump_story_ids(actor, npc, params)
+local function dump_story_ids_dev(actor, npc, params)
     if not valera_config.DEV_MODE then return end
 
     printf("VALERA SOC_COMPAT: story_id audit starting (parsing mod_system_storyids.ltx)...")
@@ -39,12 +42,12 @@ end
 
 -- Function: dump_info_portions
 -- Purpose: lists active info_portions from the known set
-function dump_info_portions(actor, npc, params)
+local function dump_info_portions_dev(actor, npc, params)
     if not valera_config.DEV_MODE then return end
     if not db.actor then return end
 
     printf("VALERA SOC_COMPAT: info_portions audit starting...")
-    
+
     if not valera_endings or not valera_endings.get_known_info_portions then
         printf("VALERA SOC_COMPAT: ERROR: valera_endings.script not loaded yet")
         return
@@ -61,17 +64,18 @@ function dump_info_portions(actor, npc, params)
     printf("VALERA SOC_COMPAT: audit complete. %d/%d known portions active.", active_count, #known)
 end
 
--- Function: jump_to_level
+-- Function: jump_to_level_dev
 -- Purpose: teleports actor to target level
-function jump_to_level(actor, npc, params)
+-- Issue #1 fix: local + renamed to _dev suffix (избегаем collision с Anthology xr_effects.jump_to_level)
+local function jump_to_level_dev(actor, npc, params)
     if not valera_config.DEV_MODE then return end
-    
+
     local level_name = params and params[1]
     if not level_name or type(level_name) ~= "string" then
-        printf("VALERA SOC_COMPAT: jump_to_level requires level name (e.g. 'pripyat')")
+        printf("VALERA SOC_COMPAT: jump_to_level_f4 requires level name (e.g. 'pripyat')")
         return
     end
-    
+
     if xr_effects and xr_effects.jump_to_level then
         printf("VALERA SOC_COMPAT: executing jump_to_level through xr_effects to %s", level_name)
         xr_effects.jump_to_level(actor or db.actor, npc, {level_name})
@@ -80,22 +84,23 @@ function jump_to_level(actor, npc, params)
     end
 end
 
--- Function: force_ending
+-- Function: force_ending_dev
 -- Purpose: triggers selected endings scenario
-function force_ending(actor, npc, params)
+-- Issue #1 fix: local + renamed to _dev suffix (избегаем collision с valera_endings.force_ending global)
+local function force_ending_dev(actor, npc, params)
     if not valera_config.DEV_MODE then return end
-    
+
     local ending_name = params and params[1]
     if not ending_name then
         if valera_endings and valera_endings.list_endings then
-            printf("VALERA SOC_COMPAT: force_ending requires name (one of: %s)",
+            printf("VALERA SOC_COMPAT: force_ending_f4 requires name (one of: %s)",
                    table.concat(valera_endings.list_endings(), "/"))
         else
-            printf("VALERA SOC_COMPAT: force_ending requires ending name")
+            printf("VALERA SOC_COMPAT: force_ending_f4 requires ending name")
         end
         return
     end
-    
+
     if valera_endings and valera_endings.force_ending then
         valera_endings.force_ending(ending_name)
     else
@@ -103,12 +108,12 @@ function force_ending(actor, npc, params)
     end
 end
 
--- xr_effects registrations
-xr_effects.dump_story_ids      = dump_story_ids
-xr_effects.dump_info_portions  = dump_info_portions
-xr_effects.jump_to_level_f4    = jump_to_level
-xr_effects.force_ending        = force_ending
+-- xr_effects registrations (Issue #1 fix: _f4 suffix для команд с potential Anthology collision)
+xr_effects.dump_story_ids      = dump_story_ids_dev
+xr_effects.dump_info_portions  = dump_info_portions_dev
+xr_effects.jump_to_level_f4    = jump_to_level_dev
+xr_effects.force_ending_f4     = force_ending_dev
 
 if valera_config.DEV_MODE then
-    printf("VALERA SOC_COMPAT_DEV: registered 4 DEV-commands (dump_story_ids, dump_info_portions, jump_to_level_f4, force_ending)")
+    printf("VALERA SOC_COMPAT_DEV: registered 4 DEV-commands (dump_story_ids, dump_info_portions, jump_to_level_f4, force_ending_f4)")
 end
