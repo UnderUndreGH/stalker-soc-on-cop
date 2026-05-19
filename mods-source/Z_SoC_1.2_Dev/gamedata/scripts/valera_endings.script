@@ -95,10 +95,10 @@ local function safe_call(label, fn, ...)
     return ret
 end
 
--- Core endings dispatcher
--- Issue #6 fix: local — вызывается только из force_ending (lexical scope) и on_game_start recovery в этом же файле.
--- Если Anthology native endings нужно интегрировать — exposed через valera_endings.play_ending = play_ending в конце файла.
-local function play_ending(name)
+-- Core endings dispatcher (Gemini PR#8 fix: global для future Anthology native ending integration)
+-- Exposed as a global function — `valera_endings.play_ending` resolves к _G.play_ending в X-Ray Lua module pattern.
+-- pcall safety guarantees через safe_call helper внутри функции, не через local-scoping.
+function play_ending(name)
     local e = ENDINGS[name]
     if not e then
         if valera_config.DEV_MODE then

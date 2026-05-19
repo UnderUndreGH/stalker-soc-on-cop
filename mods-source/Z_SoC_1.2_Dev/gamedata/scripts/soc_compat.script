@@ -73,8 +73,13 @@ local SHIMS = {
             if type(section) ~= "string" then return end
             -- Issue #9 fix: bail если нет ни pos ни actor (избегаем spawn at world origin (0,0,0))
             if not pos and not db.actor then return end
+            -- Gemini PR#8 fix: use actor's level/game vertex IDs when spawning at actor position;
+            -- hardcoded 0,0 leads to objects on AI grid origin → inaccessible / falls through geometry.
+            -- Если caller passed explicit pos — он сам должен знать vertex (legacy ТЧ-сигнатура не передаёт их → fallback 0,0).
             local position = pos or db.actor:position()
-            alife():create(section, position, 0, 0)
+            local lvid = pos and 0 or db.actor:level_vertex_id()
+            local gvid = pos and 0 or db.actor:game_vertex_id()
+            alife():create(section, position, lvid, gvid)
         end,
         strategy = "forward",
         source = "ТЧ → alife():create (quick-scan candidate)"
