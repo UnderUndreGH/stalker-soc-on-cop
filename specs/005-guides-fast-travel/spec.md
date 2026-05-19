@@ -136,8 +136,12 @@ F4 уже done — все Anthology guides активны post-F4 как expecte
 - **EC-4**: Quest Беса требует артефакта, который игрок ещё не нашёл. Ожидание: quest активен в PDA, есть hints где искать (через PDA description).
 - **EC-5**: Игрок принёс Бесу неполный quest (например, 1/3 артефактов). Ожидание: либо Бес принимает по одному с partial reward, либо требует полный — design choice (resolve in plan).
 - **EC-6**: Save/load во время Бес trade dialog. Ожидание: state restored корректно (engine-standard dialog save).
-- **EC-7**: Беса физически окружают bandits / mutants. Ожидание: Бес fights back если invulnerable=false, иначе остаётся жив (стандартное X-Ray behavior).
+- **EC-7** (GLM-F3): Беса физически окружают bandits / mutants. **Дизайн-выбор (intentional)**: Бес **не вступает в combat** (`combat_ignore_cond = always` в logic, trader-pattern mirror Сидоровича в Anomaly). Поведение:
+  - **Pre-quest** (invulnerable=true): damage absorbed, Бес стоит на месте, продолжает работать как trader.
+  - **Post-quest** (invulnerable=false): mortal + non-combatant → **погибает** если атакован. Realistic design — trader не воюет, риск возвращается после quest. Player выбор: защищать Беса post-quest от внешних угроз для сохранения trade access.
 - **EC-8**: Игрок travel-ит на Свалку через Anthology native guide → spawn точка может быть далеко от Беса. Ожидание: Бес присутствует на Свалке независимо от entry point.
+- **EC-9** (Gemini-F5): Игрок хранит `af_blood` в Lead/AAM lead-container (стандартный Anomaly anti-radiation pattern → item section меняется на `af_blood_lead_box` или подобный). **v1.0 limitation**: quest logic strictly matches `af_blood` section name — containerized артефакты НЕ распознаются как валидные quest items. **Workaround для игрока**: вынуть `af_blood` из контейнера ПЕРЕД сдачей Бесу (стандартный Anomaly inventory action). **Известное UX-trade-off**, документировано; container-aware matching deferred to v1.1 (требует empty-container return logic).
+- **EC-10** (Gemini-F2): Игрок имеет `af_blood` **equipped на belt** (для radiation protection / buff). Ожидание: `can_complete_quest` precondition **не считает** equipped артефакты → branch 22 не активен пока player не unequip. Это prevents ghost-stats/CTD от `alife():release()` на belt-equipped item. Player workaround: снять артефакт с belt → quest branch активен.
 
 ---
 

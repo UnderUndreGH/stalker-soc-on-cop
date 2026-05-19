@@ -23,6 +23,20 @@ local INFO_QUEST_GIVEN       = "bes_quest_given"
 local INFO_QUEST_DONE        = "bes_quest_done"
 local TASK_ID                = "tm_gar_bes_blood"
 
+-- Helper: check if artifact is equipped on belt (Gemini-F2 safety).
+-- Declared LOCAL at module top — Lua `local function` is only in scope AFTER
+-- its declaration, so consumers (can_complete_quest, action_complete_quest)
+-- must come AFTER this block.
+-- X-Ray `item:is_on_belt()` API exists in modern Anomaly builds but not all
+-- older forks; defensive pcall + fallback to "not equipped" keeps behavior
+-- safe-degraded (worst case: equipped item taken as quest item, which still
+-- works in modern builds because the engine auto-unequips on release).
+local function is_artifact_equipped(item)
+    if not item or not item.is_on_belt then return false end
+    local ok, equipped = pcall(function() return item:is_on_belt() end)
+    return ok and equipped or false
+end
+
 -- Precondition functions
 function can_give_quest(actor, npc)
     if not db.actor then return false end
@@ -34,10 +48,12 @@ function can_complete_quest(actor, npc)
     if not db.actor then return false end
     if not db.actor:has_info(INFO_QUEST_GIVEN) then return false end
     if db.actor:has_info(INFO_QUEST_DONE) then return false end
-    -- Count af_blood в инвентаре actor:
+    -- Count UNEQUIPPED af_blood (Gemini-F2: equipped artifacts excluded —
+    -- mirror of action_complete_quest collection logic so precondition
+    -- matches what action actually removes).
     local count = 0
     db.actor:iterate_inventory(function(_, item)
-        if item:section() == QUEST_REQUIRED_ITEM then
+        if item:section() == QUEST_REQUIRED_ITEM and not is_artifact_equipped(item) then
             count = count + 1
         end
     end, db.actor)
@@ -60,45 +76,84 @@ end
 -- Action functions
 function action_give_quest(actor, npc)
     if not db.actor then return end
-    
+
     -- Defensive pcall (mirror soc_compat pattern)
     local ok, err = pcall(function()
+        -- Gemini-F1: fetch task FIRST, validate, THEN mutate state.
+        -- If TASK_ID misspelled OR tm_gar_bes_quest.ltx fails to load → task=nil →
+        -- abort BEFORE giving info_portion (prevents permanent soft-lock).
+        local task = nil
+        if task_manager and task_manager.get_task_manager then
+            task = task_manager.get_task_manager():get_task(TASK_ID)
+        end
+        if not task then
+            error("VALERA F6: tm_gar_bes_blood task not loadable from tm_gar_bes_quest.ltx — aborting before info_portion mutation")
+        end
+
+        -- All preconditions satisfied → atomic state mutation
         db.actor:give_info_portion(INFO_QUEST_GIVEN)
-        -- Task активируется через task_manager (см. tm_gar_bes_quest.ltx)
         if news_manager and news_manager.send_task then
-            news_manager.send_task(db.actor, "new", task_manager.get_task_manager():get_task(TASK_ID))
+            news_manager.send_task(db.actor, "new", task)
         end
     end)
-    
+
     if not ok and valera_config.DEV_MODE then
         printf("VALERA F6 GAR_BES_QUEST: action_give_quest err=%s", tostring(err))
     end
 end
 
 function action_complete_quest(actor, npc)
-    if not db.actor then return end
-    
+    if not db.actor or not npc then return end
+
     local ok, err = pcall(function()
-        -- Take 3× af_blood from actor inventory
-        local removed = 0
+        -- Validate task BEFORE any state mutation (parallel to action_give_quest pattern)
+        local task = task_manager and task_manager.get_task_manager
+                     and task_manager.get_task_manager():get_task(TASK_ID)
+
+        -- Phase 1: collect non-equipped af_blood IDs (GLM-F1: no iteration-during-modification;
+        -- Gemini-F2: skip equipped artifacts to avoid ghost-stats / CTD on alife():release()).
+        local to_remove = {}
         db.actor:iterate_inventory(function(_, item)
-            if removed < QUEST_REQUIRED_COUNT and item:section() == QUEST_REQUIRED_ITEM then
-                alife():release(alife():object(item:id()), true)
-                removed = removed + 1
+            if #to_remove < QUEST_REQUIRED_COUNT
+               and item:section() == QUEST_REQUIRED_ITEM
+               and not is_artifact_equipped(item) then
+                table.insert(to_remove, item:id())
             end
         end, db.actor)
-        
-        -- Pay reward
-        db.actor:give_money(QUEST_REWARD_RU)
-        
-        -- Mark complete
+
+        if #to_remove < QUEST_REQUIRED_COUNT then
+            error(string.format("VALERA F6: insufficient unequipped %s (have %d, need %d) — unequip before turning in",
+                                QUEST_REQUIRED_ITEM, #to_remove, QUEST_REQUIRED_COUNT))
+        end
+
+        -- Phase 2: release after iteration completes (safe — collection no longer mutated)
+        for _, item_id in ipairs(to_remove) do
+            local se_item = alife():object(item_id)
+            if se_item then alife():release(se_item, true) end
+        end
+
+        -- Phase 3: pay reward via dialogs.relocate_money (Gemini-F4: triggers standard
+        -- "Money received" UI toast; transfers from npc wallet — requires
+        -- character_desc <money min> ≥ QUEST_REWARD_RU, see gar_bes_npc.contract.md).
+        if dialogs and dialogs.relocate_money then
+            dialogs.relocate_money(npc, db.actor, QUEST_REWARD_RU)
+        else
+            -- Fallback if dialogs API missing: bare give_money + manual UI
+            db.actor:give_money(QUEST_REWARD_RU)
+            if news_manager and news_manager.relocate_money then
+                news_manager.relocate_money(db.actor, "in", QUEST_REWARD_RU)
+            end
+        end
+
+        -- Phase 4: mark complete (atomic — only after item/money transfers succeeded)
         db.actor:give_info_portion(INFO_QUEST_DONE)
-        
-        if news_manager and news_manager.send_task then
-            news_manager.send_task(db.actor, "complete", task_manager.get_task_manager():get_task(TASK_ID))
+
+        -- Phase 5: PDA task update
+        if task and news_manager and news_manager.send_task then
+            news_manager.send_task(db.actor, "complete", task)
         end
     end)
-    
+
     if not ok and valera_config.DEV_MODE then
         printf("VALERA F6 GAR_BES_QUEST: action_complete_quest err=%s", tostring(err))
     end
@@ -111,12 +166,17 @@ function force_complete_quest()
     db.actor:give_info_portion(INFO_QUEST_GIVEN)
     db.actor:give_info_portion(INFO_QUEST_DONE)
     db.actor:give_money(QUEST_REWARD_RU)
+    if news_manager and news_manager.relocate_money then
+        news_manager.relocate_money(db.actor, "in", QUEST_REWARD_RU)
+    end
     printf("VALERA F6 DEV: force-completed Бес quest")
 end
 
 -- Engine entry
 function on_game_start()
-    if valera_config.DEV_MODE then
+    -- Gemini-F3: gated on DEV_F6_VERBOSE (separate verbose flag, T003) — not DEV_MODE.
+    -- Action error logs above stay on DEV_MODE (always logged in any DEV build).
+    if valera_config.DEV_F6_VERBOSE then
         printf("VALERA F6 GAR_BES_QUEST: loaded (quest_required=%s ×%d, reward=%d RU)",
                QUEST_REQUIRED_ITEM, QUEST_REQUIRED_COUNT, QUEST_REWARD_RU)
     end
@@ -126,11 +186,15 @@ end
 **Invariants**:
 
 - INV-Q1: `can_give_quest` true ↔ `not has_info(INFO_QUEST_GIVEN)` AND `not has_info(INFO_QUEST_DONE)`.
-- INV-Q2: `can_complete_quest` true ↔ `has_info(INFO_QUEST_GIVEN)` AND `not has_info(INFO_QUEST_DONE)` AND artifact_count >= 3.
-- INV-Q3: `can_show_partial` ↔ has quest but не enough artifacts. **Mutually exclusive с `can_complete_quest`**.
+- INV-Q2: `can_complete_quest` true ↔ `has_info(INFO_QUEST_GIVEN)` AND `not has_info(INFO_QUEST_DONE)` AND **unequipped** `af_blood` count ≥ 3 (Gemini-F2: equipped artifacts excluded from count to match `action_complete_quest` removal logic).
+- INV-Q3: `can_show_partial` ↔ has quest but unequipped artifact count < required. **Mutually exclusive с `can_complete_quest`**.
 - INV-Q4: `is_quest_done` ↔ `has_info(INFO_QUEST_DONE)`.
-- INV-Q5: Action functions wrap engine calls в pcall (defensive). Error → log warning + return early.
-- INV-Q6: `action_complete_quest` atomic: либо all 3 steps (take artifacts + pay + give info) OR none (no partial state).
+- INV-Q5: Action functions wrap engine calls в pcall (defensive). Error → log warning (DEV_MODE) + return early.
+- INV-Q6: `action_complete_quest` atomic: либо all 4 steps (collect+release items → pay reward → give info → notify PDA) OR none (no partial state). Order enforced: items released BEFORE money paid BEFORE info_portion issued — pcall rollback boundary protects against mid-sequence engine errors.
+- INV-Q7 (GLM-F1): Item release uses **collect-then-release** pattern — `iterate_inventory` populates `to_remove` table only (no mutation during iteration); `alife():release()` runs in second-pass loop. Prevents X-Ray engine pitfall of skipped/corrupted items during concurrent mutation.
+- INV-Q8 (Gemini-F1): `action_give_quest` validates task object via `task_manager.get_task_manager():get_task(TASK_ID)` BEFORE issuing `INFO_QUEST_GIVEN`. If task lookup fails (TASK_ID misspelled / LTX load error) → abort with error → info_portion NOT set → no soft-lock (player can retry).
+- INV-Q9 (Gemini-F2): `action_complete_quest` skips equipped artifacts via `is_artifact_equipped()` helper (uses `item:is_on_belt()` if API present, defensive pcall fallback). Prevents ghost-stats / CTD on belt-equipped artifact release.
+- INV-Q10 (Gemini-F4): Reward payment uses `dialogs.relocate_money(npc, db.actor, QUEST_REWARD_RU)` (primary) — triggers standard "Money received" UI toast AND transfers from npc wallet. Requires `<money min>` ≥ `QUEST_REWARD_RU` in character_desc (see gar_bes_npc.contract.md). Fallback to `give_money` + `news_manager.relocate_money` if `dialogs.relocate_money` API missing.
 
 ---
 

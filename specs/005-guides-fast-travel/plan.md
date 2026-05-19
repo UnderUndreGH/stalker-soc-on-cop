@@ -75,7 +75,7 @@ F6 v2 (post-reduction после Anthology finding 2026-05-19) — **узкая 
 
 **Scale/Scope**:
 
-- **4 новых файла** + 2 EDIT:
+- **8 новых файлов** + 2 EDIT (GLM-F5: count actual list ниже — gar_bes.ltx + mod_gar_bes.ltx + trade_garbage_bes.ltx + dialogs_garbage_bes.xml + mod_character_desc_garbage.xml + st_dialogs_garbage_bes.xml + tm_gar_bes_quest.ltx + gar_bes_quest.script = 8 NEW; mod_system_storyids.ltx + system.ltx = 2 EDIT):
   - `gamedata/configs/scripts/garbage/gar_bes.ltx` (NEW, ~30 LOC — logic секция)
   - `gamedata/configs/scripts/garbage/mod_gar_bes.ltx` (NEW, ~5 LOC — DLTX invulnerable extension)
   - `gamedata/configs/scripts/garbage/trade_garbage_bes.ltx` (NEW, ~30 LOC — trader item filters + prices per data-model.md Bes Trade Inventory)

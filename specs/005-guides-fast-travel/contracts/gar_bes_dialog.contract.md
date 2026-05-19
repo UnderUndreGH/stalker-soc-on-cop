@@ -49,10 +49,11 @@
                 <next>211</next>
             </phrase>
 
-            <!-- Branch 2.1 response -->
+            <!-- Branch 2.1 response — Gemini-F6: return to greeting (phrase 0) so
+                 player can immediately access trade after taking quest без re-open dialog -->
             <phrase id="211">
                 <text>gar_bes_quest_given_ack</text>
-                <next>100</next>
+                <next>0</next>
             </phrase>
 
             <!-- Branch 2.2: Quest in progress — complete (sufficient artifacts) -->
@@ -63,23 +64,25 @@
                 <next>221</next>
             </phrase>
 
+            <!-- Branch 2.2 response — return to greeting (player just paid, may want to trade) -->
             <phrase id="221">
                 <text>gar_bes_quest_done_ack</text>
-                <next>100</next>
+                <next>0</next>
             </phrase>
 
-            <!-- Branch 2.3: Quest in progress — insufficient artifacts -->
+            <!-- Branch 2.3: Quest in progress — insufficient artifacts —
+                 return to greeting (player wants trade for ammo before searching) -->
             <phrase id="23">
                 <text>gar_bes_quest_partial</text>
                 <precondition>gar_bes_quest.can_show_partial</precondition>
-                <next>100</next>
+                <next>0</next>
             </phrase>
 
-            <!-- Branch 2.4: Quest already completed -->
+            <!-- Branch 2.4: Quest already completed — return to greeting (trade still works post-quest) -->
             <phrase id="24">
                 <text>gar_bes_quest_already_done</text>
                 <precondition>gar_bes_quest.is_quest_done</precondition>
-                <next>100</next>
+                <next>0</next>
             </phrase>
 
             <!-- Phrase 100 — exit -->
@@ -98,6 +101,7 @@
 - INV-D3: Все `<text>` references → string ids defined в `st_dialogs_garbage_bes.xml`.
 - INV-D4: Quest branches mutually exclusive (preconditions disjoint): only one of 21/22/23/24 visible at any state.
 - INV-D5: Trade branch (10) ALWAYS available (no precondition).
+- INV-D6 (Gemini-F6): Quest response phrases (211, 221, 23, 24) return to greeting via `<next>0</next>` — NOT to farewell (100). Rationale: player may want to trade after quest take/complete/partial without re-opening dialog (UX friction). Farewell reachable via explicit `<next>100</next>` from greeting.
 
 ---
 
