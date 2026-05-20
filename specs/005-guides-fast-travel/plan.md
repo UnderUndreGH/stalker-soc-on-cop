@@ -32,7 +32,7 @@ F6 v2 (post-reduction после Anthology finding 2026-05-19) — **узкая 
 **Primary Dependencies**:
 
 - **X-Ray engine API**: `db.actor:give_info_portion()`, `db.actor:has_info()`, `db.actor:money()` / `give_money()`, `alife():create()` (для quest item spawn), `xr_logic.story_obj_by_id()`.
-- **Anomaly framework**: `xr_conditions`, `xr_effects`, `news_manager`, `task_manager` (PDA quest tracking), `dialogs.relocate_money` (стандартный pattern для платежей).
+- **Anomaly framework**: `xr_conditions`, `xr_effects`, `news_manager`, `task_manager` (PDA quest tracking), `dialogs.relocate_money_to_actor` (canonical Anomaly API для NPC→actor платежей per Gemini-PR9-#1).
 - **Anthology baseline**: `tasks_guide.script` (SadBlackFox — guide system, unmodified), generic stalker character profiles в `character_desc_soc_*.xml`, smart_terrain network на Свалке (`l02_garbage` level).
 - **F0 baseline**: `valera_config.script` (DEV_MODE).
 - **F1 contract**: DLTX pattern `mod_<level>_<npc>.ltx` — reuse для Беса.

@@ -23,7 +23,7 @@
     <icon>ui_inGame2_Bes</icon>
     <rank>experienced</rank>
     <reputation>0</reputation>
-    <money min="5000" max="8000" infinitive="0"/>  <!-- GLM-F2: min ≥ QUEST_REWARD_RU (4500) so dialogs.relocate_money() never partial-pays. infinitive=0 preserves trade-economy balance (finite wallet for player sells) — mirrors Сидорович Anomaly convention; rejected infinitive=1 alternative (breaks economy on sales). -->
+    <money min="5000" max="8000" infinitive="0"/>  <!-- GLM-F2 + Gemini-PR9-#1: min ≥ QUEST_REWARD_RU (4500) so dialogs.relocate_money_to_actor() never partial-pays. infinitive=0 preserves trade-economy balance (finite wallet for player sells) — mirrors Сидорович Anomaly convention; rejected infinitive=1 alternative (breaks economy on sales). -->
     <visual>actors\stalker_neutral\stalker_neutral_1</visual>  <!-- stock Anomaly model -->
     <crouch_type>-1</crouch_type>
     <supplies>
@@ -54,7 +54,7 @@
 - INV-NPC1: `<class>gar_bes</class>` MUST match logic section name `[logic@gar_bes]`.
 - INV-NPC2: `<community>stalker_marginal</community>` — fallback `stalker` if QS-1 определит отсутствие.
 - INV-NPC3: `<actor_dialog>gar_bes_main</actor_dialog>` MUST match XML id в `dialogs_garbage_bes.xml`.
-- INV-NPC4 (GLM-F2): `<money>` min=5000 max=8000 infinitive=0 — `min ≥ QUEST_REWARD_RU (4500)` guarantees full payment via `dialogs.relocate_money(npc, actor, 4500)` без partial-pay risk. Finite (`infinitive=0`) preserves trade economy — rejected alternative `infinitive=1` (breaks balance on player sells). Mirrors Сидорович convention.
+- INV-NPC4 (GLM-F2 + Gemini-PR9-#1): `<money>` min=5000 max=8000 infinitive=0 — `min ≥ QUEST_REWARD_RU (4500)` guarantees full payment via `dialogs.relocate_money_to_actor(npc, actor, 4500)` без partial-pay risk. Finite (`infinitive=0`) preserves trade economy — rejected alternative `infinitive=1` (breaks balance on player sells). Mirrors Сидорович convention.
 - INV-NPC5: `<visual>` MUST be valid stock Anomaly stalker model path (verified via QS-1/QS-2).
 
 ---
@@ -86,7 +86,7 @@ meet_state_wpn = 0 | {=actor_enemy} reject
 meet_dialog = gar_bes_main
 abuse = false                         ; Бес не реагирует на bumping
 trade_enable = true                   ; Trading enabled
-trade        = trade_garbage_bes      ; F6 trade inventory (10 items, see trade_garbage_bes.ltx)
+trade        = scripts\garbage\trade_garbage_bes.ltx  ; F6 trade inventory (10 items) — Gemini-PR9-#2: full path from gamedata/configs/ root with backslash X-Ray convention; file at gamedata/configs/scripts/garbage/trade_garbage_bes.ltx (T026)
 
 ; Default if Anthology smart_terrain не подхватывает — fallback на dummy
 [smart_terrains]

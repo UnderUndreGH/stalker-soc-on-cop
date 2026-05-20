@@ -149,7 +149,7 @@ Misc (3 items):
 **Branches structure**:
 
 - **Greeting** (phrase 0): default entry, отображает Бес greeting.
-- **Trade** (phrase 10): `<has_info>true</has_info>` always available; action — `dialogs.relocate_money` для каждого item.
+- **Trade** (phrase 10): always available (no precondition needed since `[meet@gar_bes].trade_enable=true` opens Trade UI via engine button); action — `dialogs.break_dialog` ONLY per Gemini-PR9-#3 (rejected `dialogs.relocate_money` action — это money-transfer helper, не trade-opener; trade UI opens engine-side when meet enables it).
 - **Quest** (phrase 20):
   - **20.1**: precondition `not has_alife_info(bes_quest_given)` and `not has_alife_info(bes_quest_done)` → "Слушай, ушлёпок, есть дело... принеси 3 артефакта Кровь Камня." (action: `give_info(bes_quest_given)` + spawn quest task)
   - **20.2**: precondition `has_alife_info(bes_quest_given)` and `not has_alife_info(bes_quest_done)` and `actor:object("af_blood")` count >= 3 → "Принёс? Ну молоток." (action: takes artifacts + pay reward + `give_info(bes_quest_done)`)

@@ -13,7 +13,11 @@
 <!-- dialogs_garbage_bes.xml -->
 <game_dialogs>
     <dialog id="gar_bes_main">
-        <has_info>actor_enemy_dummy</has_info>  <!-- always available, default -->
+        <!-- Gemini-PR9-#4 fix: removed <has_info>actor_enemy_dummy</has_info> —
+             `actor_enemy_dummy` is NEVER set on actor in Anomaly base, so this
+             precondition would BLOCK the dialog forever (`<has_info>` requires
+             actor TO HAVE the info). "Available until game ends" semantics achieved
+             via `<dont_has_info>actor_finished_game</dont_has_info>` alone. -->
         <dont_has_info>actor_finished_game</dont_has_info>
 
         <!-- Phrase 0 — greeting -->
@@ -25,11 +29,16 @@
                 <next>100</next> <!-- exit -->
             </phrase>
 
-            <!-- Branch 1: Trade (phrases 10-19) -->
+            <!-- Branch 1: Trade (phrases 10-19) — Gemini-PR9-#3 fix.
+                 Trade UI opens via engine-level mechanism when [meet@gar_bes].trade_enable=true:
+                 break_dialog closes conversation → player returns to NPC interaction
+                 floating menu → engine auto-renders Trade button. Adding
+                 `dialogs.relocate_money` action here was WRONG — relocate_money is a
+                 money-transfer helper, NOT a trade-window opener; would cause Lua
+                 error (missing required first/second_speaker args) on phrase select. -->
             <phrase id="10">
                 <text>gar_bes_trade_open</text>
                 <action>dialogs.break_dialog</action>
-                <action>dialogs.relocate_money</action>  <!-- standard trade UI -->
             </phrase>
 
             <!-- Branch 2: Quest (phrases 20-29) -->

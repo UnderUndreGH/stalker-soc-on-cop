@@ -132,13 +132,15 @@ function action_complete_quest(actor, npc)
             if se_item then alife():release(se_item, true) end
         end
 
-        -- Phase 3: pay reward via dialogs.relocate_money (Gemini-F4: triggers standard
-        -- "Money received" UI toast; transfers from npc wallet — requires
+        -- Phase 3: pay reward via dialogs.relocate_money_to_actor (Gemini-F4 + Gemini-PR9-#1:
+        -- canonical Anomaly API name for "NPC pays actor" — `relocate_money` без `_to_actor`
+        -- либо не существует, либо ambiguous direction → Lua error на quest completion.
+        -- Triggers standard "Money received" UI toast; transfers from npc wallet — requires
         -- character_desc <money min> ≥ QUEST_REWARD_RU, see gar_bes_npc.contract.md).
-        if dialogs and dialogs.relocate_money then
-            dialogs.relocate_money(npc, db.actor, QUEST_REWARD_RU)
+        if dialogs and dialogs.relocate_money_to_actor then
+            dialogs.relocate_money_to_actor(npc, db.actor, QUEST_REWARD_RU)
         else
-            -- Fallback if dialogs API missing: bare give_money + manual UI
+            -- Fallback if dialogs API missing: bare give_money + manual UI toast
             db.actor:give_money(QUEST_REWARD_RU)
             if news_manager and news_manager.relocate_money then
                 news_manager.relocate_money(db.actor, "in", QUEST_REWARD_RU)
@@ -194,7 +196,7 @@ end
 - INV-Q7 (GLM-F1): Item release uses **collect-then-release** pattern — `iterate_inventory` populates `to_remove` table only (no mutation during iteration); `alife():release()` runs in second-pass loop. Prevents X-Ray engine pitfall of skipped/corrupted items during concurrent mutation.
 - INV-Q8 (Gemini-F1): `action_give_quest` validates task object via `task_manager.get_task_manager():get_task(TASK_ID)` BEFORE issuing `INFO_QUEST_GIVEN`. If task lookup fails (TASK_ID misspelled / LTX load error) → abort with error → info_portion NOT set → no soft-lock (player can retry).
 - INV-Q9 (Gemini-F2): `action_complete_quest` skips equipped artifacts via `is_artifact_equipped()` helper (uses `item:is_on_belt()` if API present, defensive pcall fallback). Prevents ghost-stats / CTD on belt-equipped artifact release.
-- INV-Q10 (Gemini-F4): Reward payment uses `dialogs.relocate_money(npc, db.actor, QUEST_REWARD_RU)` (primary) — triggers standard "Money received" UI toast AND transfers from npc wallet. Requires `<money min>` ≥ `QUEST_REWARD_RU` in character_desc (see gar_bes_npc.contract.md). Fallback to `give_money` + `news_manager.relocate_money` if `dialogs.relocate_money` API missing.
+- INV-Q10 (Gemini-F4 + Gemini-PR9-#1): Reward payment uses **`dialogs.relocate_money_to_actor(npc, db.actor, QUEST_REWARD_RU)`** (canonical Anomaly API name — explicit "NPC pays actor" direction; `dialogs.relocate_money` без `_to_actor` либо не существует, либо ambiguous direction → Lua error). Triggers standard "Money received" UI toast AND transfers from npc wallet. Requires `<money min>` ≥ `QUEST_REWARD_RU` in character_desc (see gar_bes_npc.contract.md). Fallback to `give_money` + `news_manager.relocate_money` if `dialogs.relocate_money_to_actor` API missing in older builds.
 
 ---
 
