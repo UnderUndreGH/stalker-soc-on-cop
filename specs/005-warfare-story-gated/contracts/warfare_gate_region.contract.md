@@ -24,7 +24,7 @@ Filename `_1_region` suffix — alphabetically BEFORE smart-level patches (`_2_s
 ### Template
 
 ```ini
-; File: mods-source/Z_SoC_1.2_Dev/gamedata/configs/misc/simulation_objects_props/mod_simulation_objects_props_darkvalley.ltx
+; File: mods-source/Z_SoC_1.2_Dev/gamedata/configs/misc/simulation_objects_props/mod_simulation_objects_props_darkvalley_1_region.ltx
 ; Feature: F5 — Warfare story-gated unlock
 ; Scope: region-level (ALL smart_terrains on darkvalley)
 ; Milestone: dar_x18_done (X-18 cleared)
@@ -105,10 +105,10 @@ Cross-reference: contracts/warfare_gate_smart.contract.md §1.5 (same rule, smar
 
 | File | Level | Milestone (placeholder) |
 |------|-------|------------------------|
-| `mod_simulation_objects_props_darkvalley.ltx` | Тёмная Долина | `dar_x18_done` |
-| `mod_simulation_objects_props_yantar.ltx` | Янтарь | `yan_x16_done` |
-| `mod_simulation_objects_props_radar.ltx` | Радар | `rad_x10_done` |
-| `mod_simulation_objects_props_pripyat.ltx` | Припять | `pri_entered` |
-| `mod_simulation_objects_props_sarcophagus.ltx` | X-19 / Саркофаг | `sar_entered` (optional) |
+| `mod_simulation_objects_props_darkvalley_1_region.ltx` | Тёмная Долина | `dar_x18_done` |
+| `mod_simulation_objects_props_yantar_1_region.ltx` | Янтарь | `yan_x16_done` |
+| `mod_simulation_objects_props_radar_1_region.ltx` | Радар | `rad_x10_done` |
+| `mod_simulation_objects_props_pripyat_1_region.ltx` | Припять | `pri_entered` |
+| `mod_simulation_objects_props_sarcophagus_1_region.ltx` | X-19 / Саркофаг | `sar_entered` (optional) |
 
 > Точные имена файлов и количество smarts — TBD plan-phase.

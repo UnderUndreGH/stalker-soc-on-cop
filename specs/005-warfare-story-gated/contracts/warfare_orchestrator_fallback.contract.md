@@ -121,9 +121,18 @@ If pure DLTX `sim_avail = {+info} true, false` conditional не supported (QS-1 
 -- warfare_story_gates.script (~80-120 LOC if mandatory)
 -- Resolve smart_terrain by string name → server object → modify property in-memory
 
+-- Derived from STORY_REGION_GATES after QS-2 populates info_portion names:
+-- INFO_TO_LEVELS_MAP[info_portion] = { level_name, ... }
+-- Example: { dar_x18_done = {"darkvalley"}, yan_x16_done = {"yantar"} }
+local INFO_TO_LEVELS_MAP = {}
+for _, gate in ipairs(STORY_REGION_GATES) do
+    INFO_TO_LEVELS_MAP[gate[1]] = INFO_TO_LEVELS_MAP[gate[1]] or {}
+    table.insert(INFO_TO_LEVELS_MAP[gate[1]], gate[2])
+end
+
 local function unlock_region(level_name)
     if not SIMBOARD then return end  -- defensive: SIMBOARD may not exist in all Anthology builds
-    local smarts_by_level = SIMBOARD:get_smarts_by_level(level_name)  -- check exact API name in Anthology
+    local smarts_by_level = SIMBOARD.get_smarts_by_level(level_name)  -- check exact API name in Anthology (QS-1b)
     if not smarts_by_level then return end
     for _, smart in pairs(smarts_by_level) do
         if smart and smart.sim_avail ~= nil then
@@ -131,8 +140,8 @@ local function unlock_region(level_name)
             -- per Gemini-F2 CRIT fix 2026-05-21: sim_board.script caches availability and registers smarts
             -- in population tables during se_smart_terrain:on_register(). Post-registration property modification
             -- alone is insufficient — engine ignores cached state. MUST call refresh:
-            if sim_board and sim_board.update_smart then
-                sim_board:update_smart(smart)  -- Anthology may also expose sim_board:reset_smart_caches() or similar
+            if SIMBOARD and SIMBOARD.update_smart then
+                SIMBOARD.update_smart(smart)  -- Anthology may also expose SIMBOARD.reset_smart_caches() or similar
             end
             -- Alternative (if sim_board:update_smart doesn't exist or doesn't fully clear caches):
             -- monkey-patch se_smart_terrain:on_register to override sim_avail as it's read,
@@ -148,7 +157,7 @@ function actor_on_info_callback(npc, info_id)
     -- per Gemini-F5 MED fix 2026-05-21: level-scoped iteration only.
     -- Iterating ALL gates on every info_portion fire causes unnecessary offline A-Life touches.
     -- Resolve info_id → target level(s), only process smarts на CURRENT level (if loaded) или target level (if currently being loaded).
-    local target_levels = INFO_TO_LEVELS_MAP[info_id]  -- e.g., {dar_x18_done = {"darkvalley"}}
+    local target_levels = INFO_TO_LEVELS_MAP[info_id]
     if not target_levels then return end
 
     local current_level = level and level.name and level.name() or nil
@@ -175,14 +184,22 @@ function actor_on_first_update_callback()
         end
     end
 end
+
+function on_game_start()
+    dev = valera_config and valera_config.DEV_MODE or false
+    RegisterScriptCallback("actor_on_info_callback", actor_on_info_callback)
+    RegisterScriptCallback("actor_on_first_update", actor_on_first_update_callback)
+end
 ```
 
+**Note**: `RegisterScriptCallback` is Anthology's callback registration mechanism — verify exact API name in QS-1b. Alternative: `level_add` for level-load callbacks.
+
 **Invariants**:
-- INV-O7: SIMBOARD API name verified в plan-phase QS (currently assumed `SIMBOARD:get_smart_by_name(name)` and `:get_smarts_by_level(level)` — verify Anthology actually exposes these).
+- INV-O7: SIMBOARD API name verified в plan-phase QS (currently assumed `SIMBOARD.get_smart_by_name(name)` and `.get_smarts_by_level(level)` — verify Anthology actually exposes these).
 - INV-O8: Defensive nil-checks для SIMBOARD (older Anthology builds may differ).
 - INV-O9: In-memory modification only — НЕ writes LTX (engine state, not config).
 - INV-O10: actor_on_info_callback registered once at on_game_start, idempotent on multiple fires (no-op if smart already at target state).
-- INV-O5 (per Gemini-F2 CRIT 2026-05-21): in-memory sim_avail modification MUST be accompanied by sim_board cache refresh (sim_board:update_smart() call OR equivalent Anthology refresh API). Without refresh, engine uses cached state from initial smart_terrain registration — unlock will appear in property but warfare logic still treats smart as locked. **QS-1 Step 5b (new) MUST verify**: sim_board.update_smart() exists as API in Anthology builds being targeted; if not, alternative cache-clear mechanism must be identified before T026 can ship.
+- INV-O5 (per Gemini-F2 CRIT 2026-05-21): in-memory sim_avail modification MUST be accompanied by SIMBOARD cache refresh (`SIMBOARD.update_smart()` call OR equivalent Anthology refresh API). Without refresh, engine uses cached state from initial smart_terrain registration — unlock will appear in property but warfare logic still treats smart as locked. **QS-1 Step 5b (new) MUST verify**: SIMBOARD.update_smart() exists as API in Anthology builds being targeted; if not, alternative cache-clear mechanism must be identified before T026 can ship.
 - INV-O6 (per Gemini-F5 MED 2026-05-21): `actor_on_info_callback` MUST resolve info_id → target_levels, process ONLY smarts on current OR target level. `actor_on_first_update_callback` handles deferred unlocks for non-current-level milestones. Avoid unconditional iteration of all gates на каждом info_portion fire.
 
 ---

@@ -22,7 +22,7 @@ Filename `_2_smart` suffix — alphabetically AFTER region-level patches (`_1_re
 ### Template (per-smart patch)
 
 ```ini
-; File: mod_gar_smart_terrain_3_7.ltx
+; File: mod_simulation_objects_props_garbage_2_smart.ltx
 ; Feature: F5 — Smart-level story NPC protection
 ; Scope: smart-level (individual NPC protection)
 ; NPC: gar_hellcar (Бес)
