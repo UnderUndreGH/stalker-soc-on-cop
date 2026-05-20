@@ -146,10 +146,11 @@
 
 ---
 
-## VERDICT
+## VERDICT (superseded by KILL 2026-05-20)
 
 ```yaml
-verdict: MEDIUM
+verdict: OVERRIDDEN
+override_reason: "F6 feature KILLED 2026-05-20 — Anthology 2.0 уже содержит 'Бес' полноценно as gar_hellcar (25 файлов реализуют). F6 spec premise empirically FALSE. All previous findings (C1/F1/F2/C2/F3/U1/U2/B1 + GLM + Gemini + Gemini-PR9 — total ~22 findings across 3 review rounds) moot — implementation never happens. See spec.md §0.5 KILL RATIONALE."
 reviewer: analyze
 reviewed_at: 2026-05-19T20:57:00+03:00
 commit: 26ac68fae8a5e4850a476e08eb41c76fa29f5e4e
@@ -157,8 +158,9 @@ critical_count: 0
 high_count: 1
 medium_count: 3
 low_count: 4
+killed_at: 2026-05-20T08:40:00+03:00
 ```
 
-**Rationale**: 1 HIGH finding (C1 — 10-item trade inventory coverage gap blocks SC-002 acceptance) + 3 MEDIUM (stale Q2 text, DEV-cmd API mismatch, missing 2h burn-in task). Zero CRITICAL. Per heuristic: `MEDIUM` verdict — proceed only with explicit user acceptance OR resolve C1 (recommended) before `/speckit.review`.
+**Original rationale** (preserved для historical record): 1 HIGH finding (C1 — 10-item trade inventory coverage gap blocks SC-002 acceptance) + 3 MEDIUM (stale Q2 text, DEV-cmd API mismatch, missing 2h burn-in task). Zero CRITICAL. Per heuristic: `MEDIUM` verdict.
 
-**Recommendation**: Fix C1 (it's a real implementation blocker — without a trade inventory task, MVP US-1 acceptance fails at T018 Scenario B). F1 + F2 + C2 are sign-off cleanup. The 4 LOW findings are wording / verification polish, не блокирующие. After fixing C1 (+ optionally F1/F2/C2), re-run `/speckit.analyze` to confirm PASS, then proceed to `/speckit.review` (≥2 external reviewers per Principle VI).
+**Kill supersedes**: After spec/plan/tasks/contracts editing rounds (12 analyze findings → 14 review findings GLM+Gemini → 4 PR #9 line comments → all fixed), user request 2026-05-20 ~08:30 GMT+3 prompted empirical filesystem grep of Anthology 2.0 mod pack. Discovery: "Бес" exists as `gar_hellcar` (different internal name, identical display name "Бес" via cp1251 localization). Original feature scope already fulfilled by Anthology native + previously-confirmed `tasks_guide.script` (travel system). Feature redundant. Per Constitution Principle VII (Artifact Versioning) — all artifacts preserved via git tags, but no further work performed. See [spec.md §0.5 KILL RATIONALE](../spec.md#05-kill-rationale-2026-05-20) для full evidence chain.

@@ -3,8 +3,104 @@
 **Feature ID**: F6 (см. [`docs/roadmap.md`](../../docs/roadmap.md) §3 Phase 5)
 **Feature Branch**: `005-guides-fast-travel`
 **Created**: 2026-05-19
-**Status**: ✅ Ready for `/speckit.plan` — все 3 clarifications разрешены (scope-reset, Q1=A native, Q2=A neutral)
+**Status**: ❌ **KILLED 2026-05-20** — feature redundant, Anthology 2.0 уже содержит "Бес" полноценно (см. §0.5 KILL RATIONALE ниже). Original spec preserved для historical record per Constitution Principle VII.
 **Input**: User description: "F6: Проводники + Fast Travel + создание esc_provodnik (Кордон) + gar_bes (Свалка) с лор-обёрткой, тарификацией и блокировками по info_portion"
+
+---
+
+## 0.5 KILL RATIONALE (2026-05-20)
+
+### Trigger
+
+User question 2026-05-20 ~08:30 GMT+3: "проверь, а беса нет в антолоджи 2? то есть задача не сделана еще в этом аддоне?"
+
+### Empirical finding (filesystem grep on Anthology mods + Anomaly base)
+
+"Бес" **уже существует** в Anthology 2.0 под internal code-name `gar_hellcar` (Russian display name через `gar_hellcar_name` string = "Бес"). 25 файлов across Anthology pack реализуют его:
+
+| Component | Файл | References |
+|-----------|------|------------|
+| character_desc | `[ANT]/configs/gameplay/character_desc_soc_garbage.xml` L71 (`<specific_character id="gar_hellcar">`) | 5 |
+| LTX logic | `[ANT]/configs/scripts/garbage/gar_stalker_hellcar.ltx` | 34 |
+| Dialog tree | `[ANT]/configs/gameplay/dialogs_soc_garbage.xml` | 45 |
+| Russian localization | `[ANT]/configs/text/rus/st_dialogs_soc_garbage.xml` | 30 |
+| Task manifest | `[ANT]/configs/misc/task/task_manager_anthology/tm_soc_garbage.ltx` | 6 |
+| Squad descriptor | `[ANT]/configs/misc/squad_descr/squad_descr_soc_garbage.ltx` | 10 |
+| Spawn sections | `[ANT]/configs/creatures/spawn_sections_soc_garbage.ltx` | 8 |
+| Lua quest effects | `[ANT]/scripts/xr_effects_soc.script` | 9 |
+| Smart_terrain binding | `[ANT]/configs/scripts/garbage/smart/gar_smart_terrain_3_7.ltx` | 3 |
+| Map markers | `[ANT]/configs/text/eng/string_table_mapspots_garbage.xml` | 1 |
+| Voice/sound config | `[ANT]/configs/misc/sound/script_sound_soc_garbage.ltx` | 2 |
+| English translation | `[AlzHighMr]/configs/text/eng/st_dialogs_soc_garbage.xml` | 30 |
+
+**Total**: 25 files reference `gar_hellcar` across Anthology + Alzhighmr ENG translation mod.
+
+### Existing Бес profile (verbatim from `character_desc_soc_garbage.xml` L71-106):
+
+```xml
+<specific_character id="gar_hellcar" team_default="1">
+    <name>gar_hellcar_name</name>            <!-- = "Бес" -->
+    <icon>ui_npc_u_stalker_neytral_balon_5</icon>
+    <bio>gar_hellcar_bio</bio>
+    <class>gar_hellcar</class>
+    <community>stalker</community>            <!-- нейтральный сталкер -->
+    <rank>20594</rank>
+    <reputation>20</reputation>
+    <money min="600" max="2000" infinitive="0"/>
+    <visual>actors\neytral\stalker_neytral_balon_5</visual>
+    <start_dialog>gar_hellcar_start</start_dialog>
+</specific_character>
+```
+
+### Existing quest (canonical SoC port via Anthology):
+
+```text
+Quest: defence-of-Garbage против bandit ambush
+  Бес: "Бандитское отродье пытается получить контроль над Свалкой.
+        Здесь полчаса назад была драка. Троих уродов мы положили.
+        Остальные братки отступили, но явно вот-вот вернутся с подкреплением..."
+        "Мы им тут устроили засаду. Они пойдут со стороны НИИ 'Агропром', с запада.
+         Если поможешь нам уничтожить их подкрепление, то я в долгу не останусь."
+
+Task chain:
+  gar_hellcar_help → gar_help_dymon_task (next quest)
+  gar_hellcar_death → fail
+```
+
+### Original F6 spec premise rebuttal
+
+| Original claim | Reality |
+|---------------|---------|
+| "❌ Бес отсутствует в Anthology — нет gar_bes character_desc, нет канонического 'Бес' в text files" | ❌ **FALSE** — exists as `gar_hellcar` (different internal name, same display name "Бес") |
+| Создание `gar_bes` с нуля | ⚠ Redundant — `gar_hellcar` уже full profile + logic + dialog + quest + squad |
+| Implementation ~1-3 dev-days | ⚠ **0 dev-days** — feature complete by Anthology |
+| Travel system creation | ✅ Уже covered (this part was correctly scope-reduced in v2 via `tasks_guide.script` finding) |
+
+### Why quick-scan missed this (lesson learned)
+
+F1 quick-scan на 2026-05-17 grep'ил для `gar_bes` (наше внутреннее имя) в Anthology code — naturally returned 0 matches because Anthology uses `gar_hellcar` as internal name. **Display name** "Бес" не проверялся в localization files (`st_characters_*.xml`, `st_dialogs_*.xml`) с cp1251 encoding awareness.
+
+**Retrospective candidate** для `.specify/memory/constitution.md` или `knowledge/patterns/`:
+
+> **Pattern**: при quick-scan на existence of named entity (NPC/character/location), grep AT LEAST TWO ways:
+> 1. Internal code name (e.g., `gar_bes`, `esc_provodnik`)
+> 2. Display name across localization files (`st_*.xml` с cp1251 encoding) — `>NameInRussian<` regex
+>
+> Single-axis grep miss caused 8+ days of speculative spec/plan/tasks/contracts/reviews work на cancelled feature.
+
+### Released artifacts preserved
+
+All git stage tags retained per Principle VII:
+- `spec/005-guides-fast-travel/v1`
+- `clarify/005-guides-fast-travel/v1`
+- `plan/005-guides-fast-travel/v1`
+- `tasks/005-guides-fast-travel/v1`
+
+New tag `killed/005-guides-fast-travel/v1` to be added post-edits.
+
+### Original spec preserved below for historical record
+
+Following sections (0..onwards) document the original feature scope as-designed. They are no longer actionable — implementation tasks in `tasks.md` are all marked CANCELLED. Reading them is purely archival.
 
 ---
 

@@ -1,12 +1,20 @@
 ---
-description: "Task list for F6 v2 (Бес — трейдер на Свалке + Anthology guides integration) with agent routing and dependency graph"
+description: "Task list for F6 v2 (Бес — трейдер на Свалке + Anthology guides integration) — CANCELLED 2026-05-20"
 ---
 
 # Tasks: F6 v2 — Бес (Свалка) + Anthology guides integration
 
+> # ❌ ALL TASKS CANCELLED — F6 KILLED 2026-05-20
+>
+> **Reason**: Anthology 2.0 уже содержит "Бес" полноценно under internal name `gar_hellcar` (25 файлов, full character_desc + 45-phrase dialog + quest + squad + smart_terrain + voice + map markers). F6 spec premise "Бес отсутствует в Anthology" was empirically FALSE — quick-scan grep'ал only internal name `gar_bes`, not display-name "Бес" в cp1251 localization files.
+>
+> **See**: [spec.md §0.5 KILL RATIONALE](./spec.md#05-kill-rationale-2026-05-20) для full evidence + retrospective candidate.
+>
+> **DO NOT execute any task below.** All checkboxes [ ] remain unchecked → ⛔ blocked permanently by feature cancellation. Implementation never happens.
+
 **Input**: Design documents from `/specs/005-guides-fast-travel/`
 **Prerequisites**: spec.md, plan.md, research.md, data-model.md, contracts/* (4 files), quickstart.md (all present)
-**Stage tags**: `spec/005-guides-fast-travel/v1` → `clarify/005-guides-fast-travel/v1` → `plan/005-guides-fast-travel/v1` → `tasks/005-guides-fast-travel/v1` (этот doc)
+**Stage tags**: `spec/005-guides-fast-travel/v1` → `clarify/005-guides-fast-travel/v1` → `plan/005-guides-fast-travel/v1` → `tasks/005-guides-fast-travel/v1` → `killed/005-guides-fast-travel/v1` (этот doc)
 
 **Tests**: STALKER-mod (X-Ray Lua) не имеет unit-test infrastructure. Тестирование = manual playtest (`[E2E]` tasks), записанный в [quickstart.md](./quickstart.md).
 

@@ -1,8 +1,16 @@
 # Implementation Plan: F6 v2 — Бес (Свалка) + Anthology guides integration
 
+> # ❌ PLAN SUPERSEDED — F6 KILLED 2026-05-20
+>
+> **Reason**: empirical finding that "Бес" уже implemented in Anthology 2.0 as `gar_hellcar` (25 файлов реализуют его). F6 spec premise was based on incomplete quick-scan (looked for `gar_bes` internal name, missed cp1251 display-name "Бес" in localization files).
+>
+> **See**: [spec.md §0.5 KILL RATIONALE](./spec.md#05-kill-rationale-2026-05-20) для evidence + lessons learned.
+>
+> Plan preserved as historical record per Constitution Principle VII. **Do not implement.** Architecture decisions (R-1..R-12, QS-1..QS-5, 3 entities, 4 contracts) remain as documented reasoning for future reference but are no longer actionable.
+
 **Branch**: `005-guides-fast-travel` | **Date**: 2026-05-19 | **Spec**: [spec.md](./spec.md)
 **Input**: Feature specification from `/specs/005-guides-fast-travel/spec.md`
-**Stage tags**: [`spec/005-guides-fast-travel/v1`](./spec.md) → [`clarify/005-guides-fast-travel/v1`](./spec.md) → `plan/005-guides-fast-travel/v1` (этот документ)
+**Stage tags**: [`spec/005-guides-fast-travel/v1`](./spec.md) → [`clarify/005-guides-fast-travel/v1`](./spec.md) → `plan/005-guides-fast-travel/v1` → `killed/005-guides-fast-travel/v1` (этот документ)
 
 ---
 

@@ -105,7 +105,7 @@ New-Item -ItemType Junction `
 
 | ID | Фича | Сложность | Зависит от | Цель |
 |----|------|-----------|-----------|------|
-| **F1** | Защита квестовиков (invulnerable logic) | **S** (4-6ч после quick-scan) | F0 | **Amended 2026-05-17**: scope сжат 7→4 NPC (Лис, Фанат, Шустрый, Толик — DLTX patches). Крот уже защищён в Anthology (SKIP). Проводник + Бес НЕ существуют в Anthology, перенесены в F6. Подробности в [`specs/001-npc-invulnerable/plan.md`](../specs/001-npc-invulnerable/plan.md). |
+| **F1** | Защита квестовиков (invulnerable logic) | **S** (4-6ч после quick-scan) | F0 | **Amended 2026-05-17**: scope сжат 7→4 NPC (Лис, Фанат, Шустрый, Толик — DLTX patches). Крот уже защищён в Anthology (SKIP). ~~Проводник + Бес НЕ существуют в Anthology, перенесены в F6.~~ **Correction 2026-05-20**: Бес УЖЕ существует as `gar_hellcar` (internal name) — F1 quick-scan grep'ал only `gar_bes` and missed cp1251 display name. F6 cancelled. Подробности в [`specs/001-npc-invulnerable/plan.md`](../specs/001-npc-invulnerable/plan.md) + [`specs/005-guides-fast-travel/spec.md`](../specs/005-guides-fast-travel/spec.md) §0.5. |
 
 ### Phase 2 — Шустрый и торговля
 
@@ -135,8 +135,8 @@ New-Item -ItemType Junction `
 
 | ID | Фича | Сложность | Зависит от | Цель |
 |----|------|-----------|-----------|------|
-| **F5** | Warfare с сюжетной защитой | **L** (1-2 нед) | F4 | Включить Warfare A-Life Overhaul, прописать `sim_avail = false` для сюжетных смартов, скрипт поэтапной разблокировки войны по info_portion (например, прошёл X-18 → открывается война в Тёмной Долине) |
-| **F6** | Проводники / Fast Travel + создание Беса | **L** (5-7д, расширено) | F4 | **Расширено 2026-05-17 после quick-scan F1**: F1 показал что Проводник и Бес НЕ существуют в Anthology. F6 теперь: (a) создание esc_provodnik (профиль, логика, диалоги, immortal), (b) создание gar_bes (Свалка, торговец+квестодатель), (c) fast travel через `dm_travel_dialog`, (d) тарификация и блокировки по info_portion. |
+| **F5** | Warfare с сюжетной защитой (story-gated progressive unlock) | **M-L** (3-7д after baseline check 2026-05-20) | F4 | **Scope refined 2026-05-20**: применили new Principle IX (Baseline Reality Check) → Anthology УЖЕ имеет warfare system (`warfare_levels.script` 309 LOC) + sim_avail infrastructure (88 level configs) + faction war mechanics + `is_warfare` condition. F5 truly new работа: (a) DLTX-patches `mod_simulation_objects_props_<level>.ltx` для ~10-12 story-critical smart_terrains (sim_avail=false до milestone), (b) Lua orchestrator `warfare_story_gates.script` (~120-150 LOC) — `actor_on_info_portion` callback mapping info_portion → warfare region unlock (например, прошёл X-18 → Тёмная Долина становится warfare-active). См. [`specs/005-warfare-story-gated/spec.md`](../specs/005-warfare-story-gated/spec.md) §0 Baseline Reality Check для full evidence. |
+| **F6** | ~~Проводники / Fast Travel + создание Беса~~ | ~~L~~ | ~~F4~~ | ❌ **CANCELLED 2026-05-20** — feature redundant. F6 spec premise empirically FALSE: filesystem grep of Anthology 2.0 (2026-05-20) показал что "Бес" уже существует under internal name `gar_hellcar` (25 файлов: full character_desc + 45-phrase dialog + quest "defence of Garbage from bandit ambush" + squad + smart_terrain + voice + map markers). Travel system covered by Anthology native `tasks_guide.script` (1000 RU per trip, 14 locations, F4-confirmed). F1 historical claim "Бес НЕ существует" — incorrect; quick-scan grep'ал only internal name `gar_bes`, missed cp1251 display-name "Бес" in `[ANT]/configs/text/rus/st_dialogs_soc_garbage.xml` (30 refs) + `[ANT]/configs/text/rus/st_characters_soc.xml`. See [`specs/005-guides-fast-travel/spec.md`](../specs/005-guides-fast-travel/spec.md) §0.5 KILL RATIONALE для full evidence chain + lessons learned (anti-pattern: single-axis grep на existence of named entity). |
 | **F7** | Артефакты + аномальные поля на ТЧ-картах | **L** (1-2 нед) | F0 | На картах Кордон/Свалка/Агропром расставить `zone_field_*` для работы детекторов. Контейнеры артефактов — опционально через MCM |
 
 ### Phase 6 — Опционально
@@ -273,7 +273,7 @@ graph TD
 | **Q2** | Карты — берём из Anomaly/Anthology или гибрид с stason174 (визуальные изюминки)? | От ответа зависит F4 объём |
 | **Q3** | Уровень динамики Warfare — с момента старта по всему миру или поэтапная разблокировка по сюжету? | Влияет на сложность F5 |
 | **Q4** | Цвет полоски Пси-здоровья в HUD — четвёртый слот (но он занят радиацией) или пятая полоска? | F3a |
-| **Q5** | Цена Проводников — фиксированная или динамическая? Завязка на расстояние или зоны? | F6 |
+| ~~Q5~~ | ~~Цена Проводников — фиксированная или динамическая? Завязка на расстояние или зоны?~~ | ✅ **ЗАКРЫТО 2026-05-20** — Anthology native fixed 1000 RU (`tasks_guide.script` stdzarplata); F6 cancelled (Бес уже существует как `gar_hellcar`) |
 | **Q6** | Универсальное оружие Шустрого — кастомная моделька с нуля или использовать существующий `wpn_*_nimble` пак? | F2 объём: +1-2 недели если кастомная модель |
 | **Q7** | Геометрия Кордона — расширенная (как в ЧН/CoC с базой за мостом) или строго ТЧ-каноничная? | Влияет на катсцены и квесты F4 |
 | **Q8** | Опциональные фичи (F11 меню ТЧ, F12 звук ТЧ) — включать в первую версию или отложить на v1.3? | Влияет на сроки |
@@ -319,8 +319,8 @@ graph TD
   → /speckit.start soc-storyline-port      (F4)   ← XL
 
 СПРИНТ 10-11 (2 недели): Симуляция
-  → /speckit.start warfare-with-story      (F5)
-  → /speckit.start guides-fast-travel      (F6)
+  → branch rename 005-guides-fast-travel → 005-warfare-story-gated (F5 in-progress 2026-05-20)
+  → ~~/speckit.start guides-fast-travel~~ — F6 cancelled 2026-05-20 (Бес уже в Anthology)
   → /speckit.start artifacts-zones-soc     (F7)
 
 СПРИНТ 12 (1 неделя): Опрессовка
@@ -338,12 +338,12 @@ graph TD
 ## 10. Контрольный лист релиза v1.0
 
 - [ ] F0: Z_SoC_1.2_Dev почищен, никакого мусора
-- [ ] F1: Лис, Проводник, Бес, Крот выживают до конца своих квестов
+- [ ] F1: Лис, ~~Проводник~~, ~~Бес~~, ~~Крот~~ выживают до конца своих квестов (Проводник/Бес/Крот уже Anthology native — Бес = `gar_hellcar`, Крот pre-protected, Проводник через `tasks_guide.script`)
 - [x] F2: У Шустрого можно заказать ствол → курьер приносит → лор соблюдён
 - [ ] F3a-e: UI соответствует мокапам заказчика, работает 16:9/16:10/21:9
 - [x] F4: Сюжет ТЧ проходим от Сидоровича до ЧАЭС без вылетов
 - [ ] F5: Warfare идёт фоном, сюжетные базы не падают
-- [ ] F6: Проводники доступны после спасения, fast travel с тарификацией
+- [x] ~~F6: Проводники доступны после спасения, fast travel с тарификацией~~ ✅ **CANCELLED 2026-05-20** — Anthology native (`tasks_guide.script` 1000 RU/trip 14 locations) + Бес уже existing (`gar_hellcar` 25-file integration) closes scope
 - [ ] F7: На Кордоне можно искать артефакты с детектором
 - [ ] **FPS ≥30 на минимальных настройках** (критерий приёмки из ТЗ)
 - [ ] F8: 3 полных прохождения без критических багов
