@@ -34,3 +34,4 @@ DEV_F2_VERBOSE = false
 DEV_PSTOR_DUMP_ON_SAVE = false
 DEV_F3A_VERBOSE = false   -- per-frame HUD log throttle (default off; ~20MB/hr at 60fps)
 DEV_F4_VERBOSE = false    -- per-frame F4 verbose logging (default off)
+DEV_F5_VERBOSE = false    -- F5 warfare story-gates verbose logging (only used if warfare_story_gates.script created per FR-012 fallback)

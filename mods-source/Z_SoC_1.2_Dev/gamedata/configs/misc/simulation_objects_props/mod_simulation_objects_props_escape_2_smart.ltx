@@ -1,0 +1,45 @@
+; ==============================================================================
+; F5: Warfare Story-Gated Progressive Unlock — Smart-level patches (Escape)
+; Feature: 005-warfare-story-gated | Task: T010 | US-1
+;
+; Protects story-critical NPC smart_terrains in the Cordon from warfare
+; squad spawns until their respective quest milestones are completed.
+;
+; sim_avail = {+<info_portion>} true, false
+;   - false = warfare squads CANNOT spawn at this smart_terrain
+;   - After info_portion fires + level reload → true = warfare active
+;
+; DLTX load order: _2_smart suffix loads AFTER _1_region (alphabetical)
+; F1 coexistence: these patches affect sim_avail only; F1 invulnerable patches
+;   in configs/scripts/escape/ are UNTOUCHED (CQ2=A, different property)
+;
+; Encoding: UTF-8 (safe per QS-5, Anthology uses UTF-8 for LTX)
+; ==============================================================================
+
+; --- Сидорович (Sidorovich) trader camp ---
+; Smart: esc_smart_terrain_5_7 (main base, trader + leader + mechanic)
+; F1 overlap: YES — mod_esc_sidorovich.ltx sets invulnerable until esc_kill_bandits_quest_kill
+; Gate: esc_kill_bandits_quest_kill (Сидорович first quest done)
+![esc_smart_terrain_5_7]
+sim_avail = {+esc_kill_bandits_quest_kill} true, false
+
+; --- Фанат (Fanat) village camp ---
+; Smart: esc_smart_terrain_2_12 (village, Fanat + Wolf + medic + barman)
+; F1 overlap: YES — mod_esc_2_12_stalker_fanat.ltx + mod_esc_fanat.ltx invulnerable
+; Gate: escape_lager_leader_done (Fanat's leadership quest done)
+![esc_smart_terrain_2_12]
+sim_avail = {+escape_lager_leader_done} true, false
+
+; --- Толик (Tolik) wounded spot ---
+; Smart: esc_smart_terrain_4_11 (wounded NPC near railroad)
+; F1 overlap: YES — mod_esc_corps_wounded.ltx invulnerable until tutorial_wounded_help
+; Gate: tutorial_wounded_help (player helps Tolik)
+![esc_smart_terrain_4_11]
+sim_avail = {+tutorial_wounded_help} true, false
+
+; --- Шустрый (Shustryi) ATP camp ---
+; Smart: esc_smart_terrain_7_11 (ATP factory, Shustryi + bandits)
+; F1 overlap: YES — mod_esc_lager_shustryi.ltx invulnerable until quest complete
+; Gate: esc_shustryi_quest_unique_completed (Shustryi's quest done or declined)
+![esc_smart_terrain_7_11]
+sim_avail = {+esc_shustryi_quest_unique_completed} true, {+esc_shustryi_quest_unique_declined} true, false

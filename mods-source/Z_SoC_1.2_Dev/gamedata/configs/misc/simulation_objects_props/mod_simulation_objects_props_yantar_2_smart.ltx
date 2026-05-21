@@ -1,0 +1,19 @@
+; ==============================================================================
+; F5: Warfare Story-Gated Progressive Unlock — Smart-level patches (Yantar)
+; Feature: 005-warfare-story-gated | Task: T013 | US-1
+;
+; Protects Sakharov's smart_terrain from warfare even AFTER region unlock.
+;
+; DLTX precedence: _2_smart loads AFTER _1_region → this override WINS for
+; yan_smart_terrain_6_4 specifically. Other yantar smarts use region gate only.
+;
+; Encoding: UTF-8 (safe per QS-5)
+; ==============================================================================
+
+; --- Сахаров (Sakharov) scientist base ---
+; Smart: yan_smart_terrain_6_4 (Sakharov + Kruglov, main scientist base)
+; F1 overlap: NO
+; Gate: yan_sakharov_quest_given (Sakharov gives first quest — X-16 storyline start)
+; Region gate: yan_sakharov_quest_given (same info_portion — region + smart aligned)
+![yan_smart_terrain_6_4]
+sim_avail = {+yan_sakharov_quest_given} true, false

@@ -252,14 +252,52 @@ DEV_F5_VERBOSE final check: [ ] PASS (no sim_avail log spam)
 
 ---
 
-## 8. Quick-scan results (fill post-implement)
+## 8. Quick-scan results (post-implement — filled 2026-05-21)
 
 ```text
-QS-1 (engine re-evaluates sim_avail на level load): ___________ (confirmed/broken — determines DLTX-only vs Lua fallback)
-QS-2 (story-critical smart_terrain enumeration, D-5): ___________ (~10-12 entries, final table)
-QS-3 (milestone info_portion → region mapping, D-6): ___________ (~4-5 entries, final mapping)
-QS-4 (DLTX patches total count): ___________ (expected ~15-18 per CQ1=D)
-QS-5 (Lua orchestrator needed?): ___________ (no=DLTX-only / yes=warfare_story_gates.script created)
+QS-1 (engine re-evaluates sim_avail на level load): CONFIRMED
+  - xr_logic.parse_condlist parses sim_avail as CONDLIST in simulation_objects.script
+  - Re-evaluated on level load via AddUniqueCall main_loop
+  - Pure DLTX path viable. NO Lua orchestrator needed.
 
-F5 default decisions confirmed/corrected: ___________
+QS-2 (story-critical smart_terrain enumeration, D-5): 8 entries
+  Smart-level protected NPCs (in warfare-active regions):
+  1. esc_smart_terrain_5_7 — Сидорович (escape, gate: esc_kill_bandits_quest_kill)
+  2. esc_smart_terrain_2_12 — Фанат/Wolf/medic (escape, gate: escape_lager_leader_done)
+  3. esc_smart_terrain_4_11 — Толик (escape, gate: tutorial_wounded_help)
+  4. esc_smart_terrain_7_11 — Шустрый/bandits (escape, gate: esc_shustryi_quest_unique_completed)
+  5. gar_smart_terrain_3_7 — Бес/hellcar (garbage, gate: gar_barin_found)
+  6. bar_dolg_general — Петренко/Voronin (bar, gate: bar_arrived)
+  7. bar_visitors — Barkeep/informator (bar, gate: bar_arrived)
+  8. yan_smart_terrain_6_4 — Сахаров (yantar, gate: yan_sakharov_quest_given)
+
+  Not found (no smart_terrain assignment — spawned via script):
+  - Лис (Lis) — no dedicated smart_terrain in escape
+  - Барин (Barin) — no dedicated smart_terrain in garbage
+
+QS-3 (milestone info_portion → region mapping, D-6): 5 entries
+  Region-level gates (storyline-progression regions):
+  1. darkvalley (l04_darkvalley) — x18_completed — 27 smarts
+  2. yantar (l08_yantar) — yan_sakharov_quest_given — 20 smarts
+  3. radar (az_radar) — radar_brain_burner_killed — 40 smarts
+  4. pripyat (l11_pripyat) — pri_arrived — 22 smarts
+  5. sarcophagus (l12u_sarcofag) — sarc_entered — 4 smarts
+
+  Source: valera_endings.script CRITICAL_PATH_INFO table (L69-85)
+
+QS-4 (F1/F5 coexistence): PASS
+  - F1 patches in configs/scripts/escape/ modify invulnerable property only
+  - F5 patches in configs/misc/simulation_objects_props/ modify sim_avail only
+  - Zero file overlap, different properties, different directories
+
+QS-5 (Lua orchestrator needed?): NO — pure DLTX confirmed
+  - No warfare_story_gates.script created
+  - T026 SKIPPED
+
+F5 default decisions confirmed/corrected:
+  - CQ4=B (Lazy DLTX) ✅ confirmed
+  - CQ1=D (Hybrid) ✅ 9 DLTX files: 4 smart + 5 region
+  - CQ2=A (Defense-in-depth) ✅ F1+F5 independent layers
+  - CQ3=A (Кордон normal) ✅ no region gate on escape
+  - Total: 121 smart_terrain section overrides across 9 DLTX files
 ```

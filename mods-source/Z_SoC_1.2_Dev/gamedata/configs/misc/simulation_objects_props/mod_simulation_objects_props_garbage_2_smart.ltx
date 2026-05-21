@@ -1,0 +1,16 @@
+; ==============================================================================
+; F5: Warfare Story-Gated Progressive Unlock — Smart-level patches (Garbage)
+; Feature: 005-warfare-story-gated | Task: T011 | US-1
+;
+; Protects story-critical NPC smart_terrains on Garbage from warfare.
+;
+; Encoding: UTF-8 (safe per QS-5)
+; ==============================================================================
+
+; --- Бес (Bes / hellcar) ambush spot ---
+; Smart: gar_smart_terrain_3_7 (Bes squad + ecolog patrol)
+; F1 overlap: NO
+; Gate: gar_barin_found (player finds Barin, progressing SoC storyline)
+; Note: Bes is key SoC storyline NPC — his quest triggers Agroprom underground
+![gar_smart_terrain_3_7]
+sim_avail = {+gar_barin_found} true, false
