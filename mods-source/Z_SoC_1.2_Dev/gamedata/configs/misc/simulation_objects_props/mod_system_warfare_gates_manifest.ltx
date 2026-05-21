@@ -1,0 +1,55 @@
+; ==============================================================================
+; F5: Warfare Story-Gated Progressive Unlock — DLTX Validation Script
+; Feature: 005-warfare-story-gated | Phase 5
+;
+; PURPOSE: Offline validation of F5 DLTX patches.
+; Run from repo root: lua valera_f5_validate.lua (requires Lua 5.1+)
+; OR manually verify each section below.
+;
+; This file documents the expected structure. Actual validation is done
+; by the batch/shell script check_f5_patches.sh
+; ==============================================================================
+;
+; FILE MANIFEST (9 DLTX files, 121 section overrides):
+;
+; SMART-LEVEL (_2_smart suffix — loads AFTER region patches):
+;   mod_simulation_objects_props_escape_2_smart.ltx   — 4 sections (T010)
+;   mod_simulation_objects_props_garbage_2_smart.ltx  — 1 section  (T011)
+;   mod_simulation_objects_props_bar_2_smart.ltx      — 2 sections (T012)
+;   mod_simulation_objects_props_yantar_2_smart.ltx   — 1 section  (T013)
+;
+; REGION-LEVEL (_1_region suffix — loads BEFORE smart patches):
+;   mod_simulation_objects_props_l04_darkvalley_1_region.ltx — 27 sections (T021)
+;   mod_simulation_objects_props_l08_yantar_1_region.ltx     — 20 sections (T022)
+;   mod_simulation_objects_props_az_radar_1_region.ltx       — 40 sections (T023)
+;   mod_simulation_objects_props_l11_pripyat_1_region.ltx    — 22 sections (T024)
+;   mod_simulation_objects_props_l12u_sarcofag_1_region.ltx   — 4 sections (T025)
+;
+; GATE INFO_PORTIONS (from valera_endings.script CRITICAL_PATH_INFO):
+;   x18_completed              → darkvalley unlock
+;   yan_sakharov_quest_given   → yantar unlock
+;   radar_brain_burner_killed  → radar unlock
+;   pri_arrived                → pripyat unlock
+;   sarc_entered               → sarcophagus unlock
+;   bar_arrived                → bar NPC unlock (smart-level)
+;   esc_kill_bandits_quest_kill → Сидорович smart unlock
+;   escape_lager_leader_done   → Фанат smart unlock
+;   tutorial_wounded_help      → Толик smart unlock
+;   esc_shustryi_quest_unique_completed → Шустрый smart unlock
+;   gar_hellcar_thanks         → Бес smart unlock (fix: gar_barin_found was never granted)
+;
+; DLTX LOAD ORDER (alphabetical):
+;   mod_simulation_objects_props_az_radar_1_region.ltx
+;   mod_simulation_objects_props_bar_2_smart.ltx
+;   mod_simulation_objects_props_escape_2_smart.ltx
+;   mod_simulation_objects_props_garbage_2_smart.ltx
+;   mod_simulation_objects_props_l04_darkvalley_1_region.ltx
+;   mod_simulation_objects_props_l08_yantar_1_region.ltx
+;   mod_simulation_objects_props_l11_pripyat_1_region.ltx
+;   mod_simulation_objects_props_l12u_sarcofag_1_region.ltx
+;   mod_simulation_objects_props_yantar_2_smart.ltx
+;
+; PRECEDENCE: _1_region loads first, _2_smart loads after.
+; For yan_smart_terrain_6_4: region sets sim_avail, then smart overrides it.
+; Smart-level wins → Sakharov gets individual gate.
+; ==============================================================================

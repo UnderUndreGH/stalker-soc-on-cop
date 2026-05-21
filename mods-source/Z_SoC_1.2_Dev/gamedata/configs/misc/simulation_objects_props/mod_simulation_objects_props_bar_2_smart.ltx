@@ -1,0 +1,24 @@
+; ==============================================================================
+; F5: Warfare Story-Gated Progressive Unlock — Smart-level patches (Bar)
+; Feature: 005-warfare-story-gated | Task: T012 | US-1
+;
+; Protects story-critical NPC smart_terrains in Bar/Rostok from warfare.
+; Bar is a key hub — Duty base with Petrenko (trader), Voronin (quest giver),
+; and Bar visitors area with Barkeep.
+;
+; Encoding: UTF-8 (safe per QS-5)
+; ==============================================================================
+
+; --- Петренко (Petrenko) Duty base ---
+; Smart: bar_dolg_general (Duty HQ, Petrenko trader + Voronin quest giver)
+; F1 overlap: NO
+; Gate: bar_arrived (player enters Bar for the first time, storyline trigger)
+![bar_dolg_general]
+sim_avail = {+bar_arrived} true, false
+
+; --- Bar visitors / Barkeep area ---
+; Smart: bar_visitors (bar interior, Barkeep + informator + navigator)
+; F1 overlap: NO
+; Gate: bar_arrived (same milestone — player has reached the Bar)
+![bar_visitors]
+sim_avail = {+bar_arrived} true, false

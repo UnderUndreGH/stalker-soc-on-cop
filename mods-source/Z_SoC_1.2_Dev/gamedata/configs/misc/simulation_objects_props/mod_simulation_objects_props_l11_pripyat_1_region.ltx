@@ -1,0 +1,84 @@
+; ==============================================================================
+; F5: Warfare Story-Gated Progressive Unlock — Region-level patch (Припять (Pripyat))
+; Feature: 005-warfare-story-gated | Task: T024 | US-2
+;
+; Gates ALL smart_terrains on this level from warfare access until
+; storyline milestone is achieved: Player reached Pripyat
+;
+; Milestone info_portion: pri_arrived
+; Source: valera_endings.script CRITICAL_PATH_INFO table
+;
+; sim_avail = {+pri_arrived} true, false
+;   - false = NO warfare/random spawns at ANY smart on this level
+;   - After milestone + level reload → true = warfare active
+;
+; DLTX load order: _1_region suffix loads BEFORE _2_smart (alphabetical)
+; → smart-level patches override for specific protected NPC smarts
+;
+; Encoding: UTF-8 (safe per QS-5)
+; ==============================================================================
+![pri_depot]
+sim_avail = {+pri_arrived} true, false
+
+![mlr_terrain]
+sim_avail = {+pri_arrived} true, false
+
+![pri_monolith]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_bloodsucker_lair1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_controler_lair1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_controler_lair2]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_giant_lair1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_monolith_stalker2]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_monolith_stalker3]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_monolith_stalker4]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_monolith_stalker6]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_monster_lair1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_neutral_stalker1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_pseudodog_lair1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_snork_lair1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_snork_lair2]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_tushkano_lair1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_dolg_stalker1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_smart_freedom_stalker1]
+sim_avail = {+pri_arrived} true, false
+
+![pri_wave7]
+sim_avail = {+pri_arrived} true, false
+
+![hotel_poless_smart_alife]
+sim_avail = {+pri_arrived} true, false
+
+![monolith_snipers_smart_1_mlr]
+sim_avail = {+pri_arrived} true, false
