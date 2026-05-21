@@ -105,10 +105,10 @@ Cross-reference: contracts/warfare_gate_smart.contract.md §1.5 (same rule, smar
 
 | File | Level | Milestone (placeholder) |
 |------|-------|------------------------|
-| `mod_simulation_objects_props_darkvalley_1_region.ltx` | Тёмная Долина | `dar_x18_done` |
-| `mod_simulation_objects_props_yantar_1_region.ltx` | Янтарь | `yan_x16_done` |
-| `mod_simulation_objects_props_radar_1_region.ltx` | Радар | `rad_x10_done` |
-| `mod_simulation_objects_props_pripyat_1_region.ltx` | Припять | `pri_entered` |
-| `mod_simulation_objects_props_sarcophagus_1_region.ltx` | X-19 / Саркофаг | `sar_entered` (optional) |
+| `mod_simulation_objects_props_l04_darkvalley_1_region.ltx` | Тёмная Долина | `x18_completed` |
+| `mod_simulation_objects_props_l08_yantar_1_region.ltx` | Янтарь | `yan_sakharov_quest_given` |
+| `mod_simulation_objects_props_az_radar_1_region.ltx` | Радар | `radar_brain_burner_killed` |
+| `mod_simulation_objects_props_l11_pripyat_1_region.ltx` | Припять | `pri_arrived` |
+| `mod_simulation_objects_props_l12u_sarcofag_1_region.ltx` | X-19 / Саркофаг | `sarc_entered` (optional) |
 
 > Точные имена файлов и количество smarts — TBD plan-phase.
