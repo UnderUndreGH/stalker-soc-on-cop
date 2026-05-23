@@ -3,7 +3,7 @@
 **Feature**: 006-artifacts-zones-soc (SoC Total Conversion Overlay)
 **Audience**: разработчик/тестировщик
 **Prereqs**: F0+F1+F2+F3a+F4+F5 мёрджнуты в `main`, MO2 настроен с junction
-**Ключевые решения**: R-5 (Lua music manager), R-8 (MCM whitelist DLTX), R-11 (non-SoC fallback to Anomaly defaults)
+**Ключевые решения**: R-5 (Lua music manager), R-7 (MCM whitelist pure Lua, no DLTX), R-11 (non-SoC fallback to Anomaly defaults)
 
 ---
 

@@ -29,30 +29,31 @@
 | `combat_track` | string | SoC assets | Путь к SoC combat-треку (e.g., `music\combat\esc_combat`) |
 | `safe_zone_track` | string? | SoC assets | Путь к safe-zone треку, если есть (e.g., Bar music), null если N/A |
 | `is_soc_location` | bool | const | `true` — маркер SoC-локации (для fallback logic, FR-015) |
+| `disable_combat_music` | bool | const | `true` = combat music suppressed (underground labs), `false` = default. Matches SoC behavior |
 | `notes` | string? | manual | Примечания (e.g., «underground — no safe zone») |
 
 **Записи** (18 канонических SoC-локаций):
 
-| level_name | display_name_rus | ambient_track | combat_track | safe_zone_track |
-|------------|-----------------|---------------|--------------|-----------------|
-| `escape` | Кордон | `music\ambient\esc_day` * | `music\combat\esc_combat` * | — |
-| `garbage` | Свалка | `music\ambient\gar_day` * | `music\combat\gar_combat` * | — |
-| `darkvalley` | Тёмная Долина | `music\ambient\val_day` * | `music\combat\val_combat` * | — |
-| `agroprom` | Агропром | `music\ambient\agr_day` * | `music\combat\agr_combat` * | — |
-| `agroprom_underground` | Агропром. Подземелье | `music\ambient\agr_ugnd` * | `music\combat\agr_ugnd_combat` * | — |
-| `yantar` | Янтарь | `music\ambient\yan_day` * | `music\combat\yan_combat` * | — |
-| `l04_labx18` | Лаборатория X-18 | `music\ambient\x18_amb` * | `music\combat\x18_combat` * | — |
-| `l06_labx16` | Лаборатория X-16 | `music\ambient\x16_amb` * | `music\combat\x16_combat` * | — |
-| `military` | Армейские склады | `music\ambient\mil_day` * | `music\combat\mil_combat` * | — |
-| `dead_city` | Мёртвый город | `music\ambient\cit_day` * | `music\combat\cit_combat` * | — |
-| `rostok` | Росток | `music\ambient\ros_day` * | `music\combat\ros_combat` * | `music\safe\bar_music` * |
-| `limansk` | Лиманск | `music\ambient\lim_day` * | `music\combat\lim_combat` * | — |
-| `red_forest` | Красный лес | `music\ambient\red_day` * | `music\combat\red_combat` * | — |
-| `pripyat` | Припять | `music\ambient\pri_day` * | `music\combat\pri_combat` * | — |
-| `stancia_1` | ЧАЭС | `music\ambient\sta1_amb` * | `music\combat\sta1_combat` * | — |
-| `stancia_2` | ЧАЭС-2 | `music\ambient\sta2_amb` * | `music\combat\sta2_combat` * | — |
-| `generators` | Генераторы | `music\ambient\gen_amb` * | `music\combat\gen_combat` * | — |
-| `sarcophagus` | Саркофаг | `music\ambient\sar_amb` * | `music\combat\sar_combat` * | — |
+| level_name | display_name_rus | ambient_track | combat_track | safe_zone_track | disable_combat_music |
+|------------|-----------------|---------------|--------------|-----------------|---------------------|
+| `escape` | Кордон | `music\ambient\esc_day` * | `music\combat\esc_combat` * | — | — |
+| `garbage` | Свалка | `music\ambient\gar_day` * | `music\combat\gar_combat` * | — | — |
+| `darkvalley` | Тёмная Долина | `music\ambient\val_day` * | `music\combat\val_combat` * | — | — |
+| `agroprom` | Агропром | `music\ambient\agr_day` * | `music\combat\agr_combat` * | — | — |
+| `agroprom_underground` | Агропром. Подземелье | `music\ambient\agr_ugnd` * | `music\combat\agr_ugnd_combat` * | — | **true** |
+| `yantar` | Янтарь | `music\ambient\yan_day` * | `music\combat\yan_combat` * | — | — |
+| `l04_labx18` | Лаборатория X-18 | `music\ambient\x18_amb` * | `music\combat\x18_combat` * | — | **true** |
+| `l06_labx16` | Лаборатория X-16 | `music\ambient\x16_amb` * | `music\combat\x16_combat` * | — | **true** |
+| `military` | Армейские склады | `music\ambient\mil_day` * | `music\combat\mil_combat` * | — | — |
+| `dead_city` | Мёртвый город | `music\ambient\cit_day` * | `music\combat\cit_combat` * | — | — |
+| `rostok` | Росток | `music\ambient\ros_day` * | `music\combat\ros_combat` * | `music\safe\bar_music` * | — |
+| `limansk` | Лиманск | `music\ambient\lim_day` * | `music\combat\lim_combat` * | — | — |
+| `red_forest` | Красный лес | `music\ambient\red_day` * | `music\combat\red_combat` * | — | — |
+| `pripyat` | Припять | `music\ambient\pri_day` * | `music\combat\pri_combat` * | — | — |
+| `stancia_1` | ЧАЭС | `music\ambient\sta1_amb` * | `music\combat\sta1_combat` * | — | — |
+| `stancia_2` | ЧАЭС-2 | `music\ambient\sta2_amb` * | `music\combat\sta2_combat` * | — | — |
+| `generators` | Генераторы | `music\ambient\gen_amb` * | `music\combat\gen_combat` * | — | — |
+| `sarcophagus` | Саркофаг | `music\ambient\sar_amb` * | `music\combat\sar_combat` * | — | — |
 
 > \* Точные пути к аудиофайлам — TBD plan-phase asset-scan. Пути выше — placeholder по SoC naming convention.
 
@@ -63,6 +64,8 @@
 - I-LA3: `safe_zone_track` optional — null для большинства локаций (FR-010).
 - I-LA4: `is_soc_location = true` для всех 18 записей. Non-SoC локации (Zaton, Jupiter, CoP Pripyat) НЕ входят в таблицу — fallback на Anomaly defaults (FR-015).
 - I-LA5: При отсутствии SoC-файла на диске → fallback на Anomaly default + DEV_MODE warning (EC-2, FR-017).
+- I-LA6: Audio file existence MUST be cached during script initialization (`on_game_start`). No runtime `io.open` / `getFS():exist()` checks in gameplay callbacks (`on_level_load`, `on_combat_start`, `on_combat_end`). Cache = Lua table keyed by track path. Populated once at startup (EC-2: avoids disk I/O on main thread → no micro-stutters).
+- I-LA7: Underground laboratory locations (`agroprom_underground`, `l04_labx18`, `l06_labx16`) MUST have `disable_combat_music = true`. Combat music MUST NOT trigger in these locations — ambient track continues during combat. Matches authentic SoC behavior (horror atmosphere preservation).
 
 ---
 
@@ -145,7 +148,7 @@
 
 ### MCMCategoryVisibility
 
-Whitelist SoC-релевантных MCM-категорий; все остальные скрыты из UI. Реализуется как Lua-скрипт hook в MCM rendering pipeline.
+Whitelist SoC-релевантных MCM-категорий; все остальные скрыты из UI. Реализуется как чистый Lua-скрипт (`valera_mcm_filter.script`) hook в MCM rendering pipeline. **No DLTX file** — DLTX patches are parsed once at engine load time and cannot be dynamically toggled at runtime, making them incompatible with the "Advanced" restore toggle. Pure Lua handles both hiding AND restoring.
 
 **Identity**: `category_id` — MCM-internal идентификатор категории.
 
@@ -289,7 +292,7 @@ Whitelist SoC-релевантных MCM-категорий; все осталь
 | FR-005 (SoC loading screen artwork) | SoCLoadingScreen `loading_texture` |
 | FR-006 (no Anomaly tips/branding on loading) | SoCLoadingScreen I-LS3 |
 | FR-007 (SoC ambient per location) | SoCLocationAudio `ambient_track` + I-LA2 |
-| FR-008 (SoC combat music) | SoCLocationAudio `combat_track` + I-LA2 |
+| FR-008 (SoC combat music) | SoCLocationAudio `combat_track` + I-LA2 + I-LA7 (suppressed in labs) |
 | FR-009 (SoC stinger at F4 milestones) | SoCLocationAudio + F4 milestone dependency (relational map) |
 | FR-010 (safe zone ambience) | SoCLocationAudio `safe_zone_track` + I-LA3 |
 | FR-011 (MCM whitelist strategy) | MCMCategoryVisibility I-MCM1 |
@@ -298,10 +301,11 @@ Whitelist SoC-релевантных MCM-категорий; все осталь
 | FR-014 (no visible Anomaly branding) | SoCMenuAsset + SoCLoadingScreen + MCMCategoryVisibility (cross-cutting) |
 | FR-015 (non-SoC locations keep Anomaly defaults) | SoCLocationAudio I-LA4 + SoCLoadingScreen I-LS4 |
 | FR-016 (Advanced toggle for Anomaly UI restore) | MCMCategoryVisibility I-MCM3 |
-| FR-017 (DEV_F6_VERBOSE debug logging) | All entities — F0 dependency (relational map) |
+| FR-017 (DEV_F6_VERBOSE debug logging) | All entities — F0 dependency (relational map) + I-LA6 (cache miss logging) |
 | FR-018 (preserve Anomaly technical animations) | SoCMenuAsset I-MA5 |
 | FR-019 (simple fade on level transition) | SoCLocationAudio — engine default behavior, no custom crossfade |
 | FR-090 (Z_SoC only) | Project Structure constraint, not data model |
 | FR-091 (DEV_MODE gate) | F0 `DEV_F6_VERBOSE` — implementation detail |
 | FR-092 (regression F0-F5) | Not data model — cross-feature testing |
 | FR-094 (FPS ≥30) | Not data model — runtime validation |
+| EC-2 (graceful degradation) | SoCLocationAudio I-LA5 (file fallback) + I-LA6 (existence cache at startup) |

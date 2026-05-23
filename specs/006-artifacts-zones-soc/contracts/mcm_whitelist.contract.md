@@ -67,6 +67,7 @@ end
 1. **Hook timing**: `on_mcm_init` fires after MCM registers all categories → F6 iterates and hides non-whitelisted.
 2. **UI-only**: hiding sets `visible = false` on MCM category node. Config registration remains intact.
 3. **Advanced toggle**: `advanced` category contains boolean toggle `restore_anomaly_ui`. When `true` → all categories restored to visible.
+4. **Pure Lua**: no DLTX file is used for MCM hiding. DLTX patches are parsed once at load time and cannot be dynamically toggled at runtime. The Lua `on_mcm_init` callback handles both hiding and restoring, enabling the Advanced toggle to work correctly.
 
 ---
 

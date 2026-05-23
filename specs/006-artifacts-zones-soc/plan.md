@@ -1,8 +1,8 @@
 # Implementation Plan: F6 — SoC Total Conversion Overlay
 
-**Branch**: `006-soc-total-conversion` | **Date**: 2026-05-23 | **Spec**: [spec.md](./spec.md)
+**Branch**: `006-artifacts-zones-soc` | **Date**: 2026-05-23 | **Spec**: [spec.md](./spec.md)
 **Input**: Feature specification from `/specs/006-artifacts-zones-soc/spec.md`
-**Stage tags**: [`spec/006-soc-total-conversion/v1`](./spec.md) → [`clarify/006-soc-total-conversion/v1`](./spec.md#clarifications) → `plan/006-soc-total-conversion/v1` (этот документ)
+**Stage tags**: [`spec/006-artifacts-zones-soc/v1`](./spec.md) → [`clarify/006-artifacts-zones-soc/v1`](./spec.md#clarifications) → `plan/006-artifacts-zones-soc/v1` (этот документ)
 
 ---
 
@@ -96,9 +96,9 @@ F6 закрывает **SoC Total Conversion Overlay** — L-XL фича (5-10 d
 
 | Требование | Статус |
 |------------|--------|
-| `spec/006-soc-total-conversion/v1` | ✅ создан (specify snapshot) |
-| `clarify/006-soc-total-conversion/v1` | ✅ создан (clarifications in spec.md) |
-| `plan/006-soc-total-conversion/v1` | ⏳ создаётся в конце текущего шага |
+| `spec/006-artifacts-zones-soc/v1` | ✅ создан (specify snapshot) |
+| `clarify/006-artifacts-zones-soc/v1` | ✅ создан (clarifications in spec.md) |
+| `plan/006-artifacts-zones-soc/v1` | ⏳ создаётся в конце текущего шага |
 
 **Result**: ✅ PASS.
 
@@ -128,7 +128,7 @@ F6 закрывает **SoC Total Conversion Overlay** — L-XL фича (5-10 d
 | §8 п.2 Бэкапы вне gamedata | ✅ N/A | F6 без `.backup`-файлов |
 | §8 п.3 DEV_MODE флаг | ✅ | FR-017; `DEV_F6_VERBOSE` flag; все DEV-команды гейтнуты |
 | §8 п.4 Спавн предметов через лор | ✅ N/A | F6 не спавнит предметы |
-| §8 п.5 Один speckit = один worktree | ✅ | Ветка `006-soc-total-conversion` |
+| §8 п.5 Один speckit = один worktree | ✅ | Ветка `006-artifacts-zones-soc` |
 | §8 п.6 Тестирование = новая игра | ✅ | SC-001..SC-008 — A-4 new game |
 | §8 п.7 Логи >>> предположения | ✅ | QS-1..QS-6 — прямые grep verification commands |
 | §8 п.8 Мокапы — закон | ✅ | XML layouts follow SoC originals as reference |
@@ -214,7 +214,7 @@ mods-source/Z_SoC_1.2_Dev/
 | R-5 Location ambient music | Lua `soc_music_manager.script` — level-change event → correct ambient track |
 | R-6 Combat music triggers | Hook into engine combat detection → SoC combat tracks |
 | R-7 Story stinger music | F4 milestone info_portion → trigger SoC dramatic stingers (FR-009) |
-| R-8 MCM whitelist | DLTX patch `mod_system_mcm_whitelist_soc.ltx` — explicit category list, hide rest |
+| R-8 MCM whitelist | Pure Lua `valera_mcm_filter.script` — whitelist strategy, hide non-SoC categories at runtime (no DLTX) |
 | R-9 UI sound remapping | Lua `soc_ui_sounds.script` — intercept UI events → SoC sound files |
 | R-10 Anomaly branding removal | XML/LTX overrides strip Anomaly-specific text/images from UI |
 | R-11 Non-SoC location fallback | Locations not in 18-canonical list → keep Anomaly defaults (FR-015) |
@@ -250,13 +250,13 @@ mods-source/Z_SoC_1.2_Dev/
 | Принцип | Re-check | Note |
 |---------|----------|------|
 | VI Cross-AI Review Gate | ⏳ Pending /speckit.review | Не блочит plan |
-| VII Artifact Versioning | ✅ `plan/006-soc-total-conversion/v1` будет создан в snapshot шаге |
+| VII Artifact Versioning | ✅ `plan/006-artifacts-zones-soc/v1` будет создан в snapshot шаге |
 | IX Baseline Reality Check | ✅ Applied — B1-B9 verified, QS-1..QS-6 pending |
 | Мод §8 п.1 (только Z_SoC) | ✅ Все файлы в Project Structure под `mods-source/Z_SoC_1.2_Dev/` |
 | Мод §8 п.2 (бэкапы) | ✅ N/A — F6 без `.backup` |
 | Мод §8 п.3 (DEV_MODE) | ✅ `DEV_F6_VERBOSE` флаг; все DEV-команды гейтнуты |
 | Мод §8 п.4 (спавн через лор) | ✅ N/A |
-| Мод §8 п.5 (worktree) | ✅ `006-soc-total-conversion` |
+| Мод §8 п.5 (worktree) | ✅ `006-artifacts-zones-soc` |
 | Мод §8 п.6 (новая игра) | ✅ quickstart.md покрывает |
 | Мод §8 п.7 (логи) | ✅ QS-1..QS-6 — grep verification commands |
 | Мод §8 п.8 (мокапы) | ✅ XML layouts follow SoC originals |

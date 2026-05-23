@@ -261,11 +261,11 @@ end
 
 ---
 
-## R-7: MCM category hiding — whitelist via Lua on MCM init (FR-011, FR-012)
+## R-7: MCM category hiding — pure Lua on MCM init (FR-011, FR-012)
 
 **Проблема**: MCM shows ~50+ option groups. F6 needs to show only SoC-relevant ones.
 
-**Decision**: Lua script `valera_mcm_filter.script` that hides non-whitelisted categories on MCM init. Whitelist defined as static table.
+**Decision**: Pure Lua script `valera_mcm_filter.script` that hides non-whitelisted categories on MCM init. Whitelist defined as static table. No DLTX file is used — DLTX patches are parsed once at engine load time and cannot be dynamically toggled at runtime, which makes them incompatible with the "Advanced" restore toggle (R-13).
 
 ```lua
 -- valera_mcm_filter.script (pseudocode)
@@ -279,6 +279,10 @@ local SOC_WHITELIST = {
 }
 
 function on_mcm_init()
+    local show_all = mcm.get("valera_f6_show_anomaly_ui")
+    if show_all then
+        return -- show everything, no filtering
+    end
     for _, cat in ipairs(mcm.get_all_categories()) do
         if not is_whitelisted(cat.id) then
             cat.visible = false
@@ -292,12 +296,13 @@ end
 - **Whitelist = deny-by-default** — anything not listed is hidden. Safe stance (FR-011).
 - **Config untouched** — hidden categories still exist in config. Other mods still work (FR-012, EC-3).
 - **Reversible** — MCM "Advanced" toggle (R-13) can re-show everything.
+- **Pure Lua** — no DLTX file needed. DLTX patches are load-time-only and cannot be undone dynamically, making them incompatible with the runtime restore toggle.
 
 **Alternatives considered**:
 
 - **Blacklist** (hide specific categories): **Rejected** — fragile. New Anomaly update adds category → it shows. Whitelist is future-proof.
 - **Delete MCM config entries**: **Rejected** — breaks mod compatibility (FR-012). Hide from UI only.
-- **DLTX override of MCM config**: **Rejected** — MCM categories are dynamically registered by scripts. DLTX can't hide them at runtime.
+- **DLTX override of MCM config**: **Rejected** — DLTX patches are parsed once at engine load time. They cannot be dynamically undone at runtime, making them fundamentally incompatible with the "Advanced" toggle (R-13) that restores hidden Anomaly UI elements. Pure Lua is the only mechanism that supports both hiding AND dynamic restoration.
 
 **Quick-scan dependency**: QS-5 — verify MCM category registration and hiding mechanism.
 
@@ -708,7 +713,7 @@ Select-String -Pattern "^\[" -Path "$root\*\gamedata\configs\game_maps*.ltx" -Re
 | R-4 Ambient music | Lua `valera_ambient_music.script` with level_name → track table |
 | R-5 Combat music | Same script, `on_combat_start`/`end` callbacks |
 | R-6 Story stingers | F4 info_portion → stinger table in ambient script |
-| R-7 MCM filtering | Lua `valera_mcm_filter.script`, whitelist strategy |
+| R-7 MCM filtering | Pure Lua `valera_mcm_filter.script`, whitelist strategy (no DLTX) |
 | R-8 UI sounds | DLTX sound descriptor override |
 | R-9 Game mode hiding | XML menu override, remove mode selection screen |
 | R-10 Asset source | Anthology-bundled first, SoC original fallback, Anomaly default last |

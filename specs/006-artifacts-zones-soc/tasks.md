@@ -26,7 +26,7 @@ description: "Task list for F6 (SoC Total Conversion Overlay) with agent routing
 ## Path Conventions
 
 - **STALKER mod overlay**: `mods-source/Z_SoC_1.2_Dev/gamedata/` — единственная зона записи (constitution мода §8 п.1).
-- F6 файлы: ~8-12 DLTX patches (XML/LTX) + ~5-7 Lua scripts + texture/audio assets = **~20-25 new files, 1-2 edits**.
+- F6 файлы: ~7-9 DLTX patches (XML/LTX) + ~5-7 Lua scripts + texture/audio assets = **~18-23 new files, 1-2 edits**.
 
 ## Execution note
 
@@ -99,15 +99,15 @@ description: "Task list for F6 (SoC Total Conversion Overlay) with agent routing
 ### Implementation for User Story 3: SoC Ambient & Combat Music
 
 - [ ] T021 [BE] [US3] Create `soc_location_audio_registry.script` — 18 SoC locations → audio track registry table: declarative Lua table mapping level_name (engine ID from QS-8) → {ambient_track, combat_track}. Per QS-3 + QS-10 + QS-11 results. ~60-80 LOC (mostly data). DEV_F6_VERBOSE gated logging
-- [ ] T022 [BE] [US3] Create `soc_music_manager.script` — on_level_load callback → ambient track, on_combat_start/end → combat track: register on_level_load callback, lookup level in registry (T021), play ambient track. Register combat callbacks (per QS-4/QS-7), crossfade ambient → combat → ambient. Per QS-3 results — use verified audio API. ~80-120 LOC. DEV_F6_VERBOSE gated logging
+- [ ] T022 [BE] [US3] Create `soc_music_manager.script` — on_level_load callback → ambient track, on_combat_start/end → combat track: register on_level_load callback, lookup level in registry (T021), play ambient track. Register combat callbacks (per QS-4/QS-7), crossfade ambient → combat → ambient. Check disable_combat_music flag before triggering combat track — skip combat music for underground labs (agroprom_underground, l04_labx18, l06_labx16), ambient track continues during combat (INV-A7). Per QS-3 results — use verified audio API. ~80-120 LOC. DEV_F6_VERBOSE gated logging
 - [ ] T023 [BE] [US3] Add F4 milestone stinger triggers to `soc_music_manager.script` (STINGER_MAP + on_info_portion_update): integrate с F4 storyline progression — play SoC stinger tracks on key story milestones (X-18 completion, X-16, Brain Burner, Pripyat arrival, etc.). STINGER_MAP table + callback registration. ~40-60 LOC. Per F4 milestone info_portions verified in F5 T005
 - [ ] T024 [E2E] [US3] Ambient music playtest — DEFERRED to manual playtest per [quickstart.md §3](./quickstart.md): visit 5+ SoC locations (Cordon, Garbage, Bar, Yantar, Dark Valley), verify correct ambient track plays per location. Trigger combat (shoot nearby NPCs/mutants) → verify combat track crossfade. End combat → verify ambient resumes. SC-003 acceptance. Record in [quickstart.md §7](./quickstart.md) sign-off
 
 ### Implementation for User Story 4: MCM Filter + Branding Removal
 
-- [ ] T025 [GAME] [US4] Create `mod_system_mcm_whitelist_soc.ltx` — MCM category visibility whitelist: DLTX override для MCM registration — hide Anomaly-specific categories (warfare settings, freeplay options, Anomaly gameplay tweaks). Only show SoC-relevant categories. Per QS-5 results
-- [ ] T026 [BE] [US4] Create `valera_mcm_filter.script` — Lua MCM category hiding on init: scan MCM registered categories on game init, hide non-whitelisted categories programmatically. Fallback if DLTX MCM override insufficient. Per QS-5 results. ~40-60 LOC. DEV_F6_VERBOSE gated logging
-- [ ] T027 [BE] [US4] Add "Advanced" MCM toggle (`valera_f6_show_anomaly_ui`) для restoring Anomaly UI: add MCM toggle option "Show Advanced Anomaly UI" (default: off). When enabled → restore hidden MCM categories + Anomaly branding elements. Requires T025 + T026 infrastructure. ~30-40 LOC
+- [ ] ~~T025~~ **OBSOLETE** — Removed per F1 finding: DLTX patches are parsed once at load time and cannot be dynamically toggled at runtime. MCM hiding is now pure Lua (T026). The DLTX file `mod_system_mcm_whitelist_soc.ltx` is NOT created.
+- [ ] T026 [BE] [US4] Create `valera_mcm_filter.script` — pure Lua MCM category hiding + whitelist + restore toggle: on `on_mcm_init`, scan all registered MCM categories, hide non-whitelisted categories programmatically (`visible = false`). Includes the `advanced` category with boolean toggle `valera_f6_show_anomaly_ui` (default: off). When toggle enabled → restore all hidden categories. When disabled → re-apply whitelist filter. Pure Lua — no DLTX file needed (DLTX is load-time-only, incompatible with dynamic restore). Per QS-5 results. ~70-100 LOC. DEV_F6_VERBOSE gated logging
+- [ ] T027 [BE] [US4] Add MCM registration for `valera_f6_show_anomaly_ui` toggle + "Advanced" category UI: register the MCM category and toggle option that T026's filter reads. Separate from T026 logic to isolate MCM UI registration from filtering logic. Requires T026 filtering infrastructure. ~20-30 LOC
 - [ ] T028 [E2E] [US4] MCM + chrome playtest — DEFERRED to manual playtest per [quickstart.md §4](./quickstart.md): verify MCM shows only SoC-relevant categories. Play 30 min — zero "Anomaly" branding visible (main menu, loading screens, PDA, HUD, dialogs). Toggle "Show Advanced" → verify Anomaly UI restores. SC-004 acceptance. Record in [quickstart.md §7](./quickstart.md) sign-off
 - [ ] T029 [DOC] Checkpoint US-3/US-4 — document US-3 ambient music results + US-4 MCM/branding results в [quickstart.md](./quickstart.md). Update spec.md acceptance criteria status
 - [ ] T030 [GAME] [US4] Remove Anomaly branding from UI elements (XML/LTX overrides для text/images): sweep remaining Anomaly text references — PDA headers, dialog titles, inventory labels. DLTX XML/LTX overrides с SoC-appropriate text or empty strings. Per QS-1 results — use verified override mechanism
@@ -131,7 +131,7 @@ description: "Task list for F6 (SoC Total Conversion Overlay) with agent routing
 - [ ] T034 [E2E] Cross-section regression test — DEFERRED to manual playtest per [quickstart.md §5](./quickstart.md): re-run F0 acceptance (cleanup files present), F1 acceptance (4 NPC invulnerable), F2 acceptance (Шустрый delivery + migration), F3a acceptance (4-bar HUD), F4 acceptance (endings + invulnerable + soc_compat), F5 acceptance (warfare gates + NPC survival) — ВСЕ должны passing при активном F6; mark SC-008. **CRITICAL**: verify F1-F5 patches UNTOUCHED per coexistence contracts
 - [ ] T035 [PERF] FPS measurement — DEFERRED to manual playtest per [quickstart.md §6](./quickstart.md): через DEV-overlay (MSI Afterburner или engine debug) измерить FPS в 5 точках (Кордон у Сидоровича, Свалка, Бар, Янтарь, Тёмная Долина); verify ≥30 FPS (SC-007); если регрессия — investigate (soc_music_manager callback overhead, DLTX texture loading)
 - [ ] T036 [DOC] QS results documented in [quickstart.md](./quickstart.md): финальные значения QS-1..QS-8. Update [research.md](./research.md) Резюме решений если defaults были скорректированы
-- [ ] T037 [DOC] Final status update — статус → ✅ Complete после PR merge в `main`; добавить summary одной строкой ("F6 SoC Total Conversion: ~20-25 files, main menu + loading screens + ambient music + MCM filter + UI sounds, Anomaly branding fully removed"); link to retrospective.md если `/speckit.retrospective` ran
+- [ ] T037 [DOC] Final status update — статус → ✅ Complete после PR merge в `main`; добавить summary одной строкой ("F6 SoC Total Conversion: ~18-23 files, main menu + loading screens + ambient music + MCM filter (pure Lua) + UI sounds, Anomaly branding fully removed"); link to retrospective.md если `/speckit.retrospective` ran
 
 ---
 
@@ -150,13 +150,13 @@ T017 + T019 → T018
 T016 + T018 → T020
 
 # Phase 4 US-3 + US-4 (after US-1/US-2 checkpoint)
-T020 → T021, T022, T025, T026, T030
+T020 → T021, T022, T026, T030
 T006 → T021, T022
 T021 → T022
 T022 → T023
 T023 → T024
-T025 + T026 → T027
-T025 + T026 + T027 + T030 → T028
+T026 → T027
+T026 + T027 + T030 → T028
 T024 + T028 → T029
 
 # Phase 5 US-5 + Polish (after US-3/US-4 checkpoint)
@@ -191,8 +191,8 @@ T036 → T037
 | **Lane E** | `[GAME]` US-2 loading | T017, T019 (parallel) | after T012 |
 | **Lane F** | `[E2E]` US-1 + US-2 | T016, T018 (sequential within) | after T013+T014+T015, T017+T019 |
 | **Lane G** | `[BE]` US-3 music | T021 → T022 → T023 (sequential chain) | after T020 + T006 |
-| **Lane H** | `[GAME]`+`[BE]` US-4 MCM | T025, T026 (parallel) → T027 → T030 | after T020 |
-| **Lane I** | `[E2E]` US-3 + US-4 | T024, T028 (parallel) | after T023, T025+T026+T027+T030 |
+| **Lane H** | `[BE]` US-4 MCM | T026 → T027 → T030 | after T020 |
+| **Lane I** | `[E2E]` US-3 + US-4 | T024, T028 (parallel) | after T023, T026+T027+T030 |
 | **Lane J** | `[GAME]`+`[BE]` US-5 sounds | T031, T032 (parallel) | after T029 + T009 |
 | **Lane K** | `[E2E]`+`[PERF]`+`[DOC]` | T033 → T034 → T035 → T036 → T037 | after T031+T032 |
 
@@ -205,7 +205,7 @@ T036 → T037
 | Agent | Task count | Tasks |
 |-------|-----------|-------|
 | `[SETUP]` | 3 | T001, T002, T003 |
-| `[GAME]` | 15 | T004, T005, T006, T007, T008, T009, T010, T011, T013, T015, T017, T019, T025, T030, T031 |
+| `[GAME]` | 14 | T004, T005, T006, T007, T008, T009, T010, T011, T013, T015, T017, T019, T030, T031 |
 | `[BE]` | 7 | T014, T021, T022, T023, T026, T027, T032 |
 | `[E2E]` | 6 | T016, T018, T024, T028, T033, T034 |
 | `[PERF]` | 1 | T035 |
@@ -221,9 +221,9 @@ T036 → T037
 | US-1 SoC Main Menu | P1 🎯 | 4 | T013, T014, T015, T016 |
 | US-2 SoC Loading Screens | P1 | 3 | T017, T018, T019 |
 | US-3 Ambient & Combat Music | P2 | 4 | T021, T022, T023, T024 |
-| US-4 MCM Filter + Branding | P2 | 5 | T025, T026, T027, T028, T030 |
+| US-4 MCM Filter + Branding | P2 | 4 | T026, T027, T028, T030 (T025 OBSOLETE) |
 | US-5 UI Sound Effects | P3 | 3 | T031, T032, T033 |
-| **US-tagged total** | | **19** | (остальные 18 — Setup/Foundational/Polish/DOC) |
+| **US-tagged total** | | **18** | (остальные 19 — Setup/Foundational/Polish/DOC, T025 OBSOLETE) |
 
 ---
 
@@ -278,7 +278,7 @@ Recommended sequence для chunked PR delivery:
 1. **PR 1**: Phase 1+2 (T001..T012) — setup + quick-scan findings, no code yet. Document-only PR.
 2. **PR 2**: Phase 3 (T013..T020) — main menu + loading screen overrides + playtests.
 3. **PR 3**: Phase 4 US-3 (T021..T024) — ambient/combat music system + playtest.
-4. **PR 4**: Phase 4 US-4 (T025..T030) — MCM filter + branding removal + playtest.
+4. **PR 4**: Phase 4 US-4 (T026..T030, T025 OBSOLETE) — MCM filter (pure Lua) + branding removal + playtest.
 5. **PR 5**: Phase 5 (T031..T037) — UI sounds + cross-section regression + FPS + docs.
 
 Each PR должен pass `/speckit.analyze` + ≥2 external reviews (Principle VI) before merge.
@@ -339,7 +339,6 @@ graph TD
 
     T020 --> T021
     T020 --> T022
-    T020 --> T025
     T020 --> T026
     T020 --> T030
     T006 --> T021
@@ -347,9 +346,7 @@ graph TD
     T021 --> T022
     T022 --> T023
     T023 --> T024
-    T025 --> T027
     T026 --> T027
-    T025 --> T028
     T026 --> T028
     T027 --> T028
     T030 --> T028
@@ -380,8 +377,8 @@ graph TD
 - ✅ QS results flow into implementation tasks (T006→T021/T022, T009→T031)
 - ✅ F0-F5 coexistence verified in T034 cross-section regression
 - ✅ Mermaid graph matches text dependency graph
-- ✅ Parallel lanes table covers all 37 tasks
-- ✅ Agent summary task count matches task list
+- ✅ Parallel lanes table covers all 37 tasks (T025 OBSOLETE)
+- ✅ Agent summary task count matches task list (14 GAME, T025 obsolete)
 
 ---
 

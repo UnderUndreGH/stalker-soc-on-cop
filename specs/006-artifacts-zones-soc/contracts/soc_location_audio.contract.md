@@ -31,10 +31,10 @@ local AMBIENT_MAP = {
     garbage              = { track = "music\\ambient\\gar_day",       combat = "music\\combat\\gar_combat" },
     darkvalley           = { track = "music\\ambient\\val_day",       combat = "music\\combat\\val_combat" },
     agroprom             = { track = "music\\ambient\\agr_day",       combat = "music\\combat\\agr_combat" },
-    agroprom_underground = { track = "music\\ambient\\agr_ugnd",     combat = "music\\combat\\agr_ugnd_combat" },
+    agroprom_underground = { track = "music\\ambient\\agr_ugnd",     combat = "music\\combat\\agr_ugnd_combat", disable_combat_music = true },
     yantar               = { track = "music\\ambient\\yan_day",      combat = "music\\combat\\yan_combat" },
-    l04_labx18           = { track = "music\\ambient\\x18_amb",      combat = "music\\combat\\x18_combat" },
-    l06_labx16           = { track = "music\\ambient\\x16_amb",      combat = "music\\combat\\x16_combat" },
+    l04_labx18           = { track = "music\\ambient\\x18_amb",      combat = "music\\combat\\x18_combat", disable_combat_music = true },
+    l06_labx16           = { track = "music\\ambient\\x16_amb",      combat = "music\\combat\\x16_combat", disable_combat_music = true },
     military             = { track = "music\\ambient\\mil_day",      combat = "music\\combat\\mil_combat" },
     dead_city            = { track = "music\\ambient\\cit_day",      combat = "music\\combat\\cit_combat" },
     rostok               = { track = "music\\ambient\\ros_day",      combat = "music\\combat\\ros_combat", safe = "music\\safe\\bar_music" },
@@ -118,6 +118,8 @@ end
 | INV-A3 | Stingers fire ТОЛЬКО при F4 milestone info_portion-событиях (STINGER_MAP lookup) | FR-009: story-critical stingers aligned with F4 |
 | INV-A4 | Non-SoC локации → полное отсутствие вмешательства (no ambient, no combat, no stinger override) | FR-015: non-SoC locations keep Anomaly defaults |
 | INV-A5 | Missing track file (ambient/combat/stinger) → fallback на Anomaly default + DEV_MODE warning через `DEV_F6_VERBOSE` | EC-2: graceful degradation, FR-017 |
+| INV-A6 | Audio file existence MUST be cached during script initialization (on_game_start). No runtime file existence checks allowed in callbacks (on_level_load, on_combat_start, etc.). Cache stored as Lua table keyed by track path | EC-2: avoid disk I/O on main thread during gameplay callbacks → no micro-stutters |
+| INV-A7 | Combat music MUST NOT trigger in underground laboratory locations (`agroprom_underground`, `l04_labx18`, `l06_labx16`). Ambient track continues during combat in these locations. Matches authentic SoC behavior | Horror atmosphere preservation in labs (X-18, X-16, Agroprom Underground) — original SoC design intent |
 
 ---
 
@@ -152,7 +154,7 @@ end
 | FR-015 | spec → this | Non-SoC keep Anomaly defaults |
 | FR-017 | spec → this | DEV_F6_VERBOSE debug logging |
 | FR-019 | spec → this | Simple fade on level transition |
-| I-LA1..I-LA5 | data-model → this | SoCLocationAudio entity invariants |
+| I-LA1..I-LA7 | data-model → this | SoCLocationAudio entity invariants |
 | F4 info_portions | dependency D-3 | Milestone names come from F4 storyline |
 | f4_f6_milestone_alignment | sibling contract | Full stinger mapping table |
 | valera_config.script | dependency F0 | DEV_F6_VERBOSE flag |

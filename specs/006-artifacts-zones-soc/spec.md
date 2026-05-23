@@ -1,6 +1,6 @@
 # Feature Specification: F6 — SoC Total Conversion Overlay
 
-**Feature Branch**: `006-soc-total-conversion`  
+**Feature Branch**: `006-artifacts-zones-soc`  
 **Created**: 2026-05-21  
 **Status**: Draft  
 **Input**: "Перестроить так, чтобы игра была как один билд без лишних вещей из аномали (лишние режимы и вот это все) + портировать все из ТЧ (картинки на фон, меню и тд и тп)"
