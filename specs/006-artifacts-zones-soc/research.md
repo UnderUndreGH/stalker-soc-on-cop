@@ -278,7 +278,7 @@ local SOC_WHITELIST = {
     -- ... QS-5 enumerates full list
 }
 
-function on_mcm_init()
+function on_mcm_load()
     local show_all = mcm.get("valera_f6_show_anomaly_ui")
     if show_all then
         return -- show everything, no filtering
@@ -456,7 +456,7 @@ end
 
 ```lua
 -- In valera_mcm_filter.script (extended)
-function on_mcm_init()
+function on_mcm_load()
     local show_all = mcm.get("valera_f6_show_anomaly_ui")
     if show_all then
         return -- show everything, no filtering

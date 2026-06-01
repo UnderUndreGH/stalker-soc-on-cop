@@ -48,10 +48,19 @@ local AMBIENT_MAP = {
 }
 ```
 
-#### COMBAT_TRACK — default combat fallback
+#### Combat track — dynamic lookup (per G1 finding)
+
+Combat track is NOT a static variable. It is resolved dynamically inside `on_combat_start` from `AMBIENT_MAP[level.name()].combat`. The level is unknown at script load time — `level.name()` returns nil before engine loads a level.
 
 ```lua
-local COMBAT_TRACK = AMBIENT_MAP[getCurrentLevel()] and AMBIENT_MAP[getCurrentLevel()].combat or nil
+-- Do NOT pre-compute combat track at script load:
+-- local COMBAT_TRACK = AMBIENT_MAP[getCurrentLevel()].combat  -- BUG: nil at load time
+
+-- Instead, resolve dynamically in on_combat_start:
+-- local loc = AMBIENT_MAP[level.name()]
+-- if loc and not loc.disable_combat_music then
+--     play_combat_track(loc.combat)
+-- end
 ```
 
 #### STINGER_MAP — F4 milestone → stinger track mapping
@@ -88,8 +97,10 @@ end
 
 function on_combat_start()
     -- Called when combat detected on current level
-    -- Only fires if current_level ∈ AMBIENT_MAP (SoC location)
-    -- Play COMBAT_TRACK for current level
+    -- local loc = AMBIENT_MAP[level.name()]
+    -- Only fires if loc exists (SoC location)
+    -- If loc.disable_combat_music → SKIP combat track (INV-A7: underground labs)
+    -- Else: play loc.combat track
     -- Non-SoC: no intervention → Anomaly combat music (INV-A4)
 end
 

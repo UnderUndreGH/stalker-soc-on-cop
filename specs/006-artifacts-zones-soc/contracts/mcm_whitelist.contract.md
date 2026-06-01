@@ -38,7 +38,7 @@ Whitelist-стратегия фильтрации MCM категорий: пок
 ### Lua callback
 
 ```lua
--- File: mods-source/Z_SoC_1.2_Dev/gamedata/scripts/soc_mcm_whitelist.script
+-- File: mods-source/Z_SoC_1.2_Dev/gamedata/scripts/valera_mcm_filter.script
 
 local WHITELIST = {
     hud = true,
@@ -52,7 +52,7 @@ local WHITELIST = {
     advanced = true,
 }
 
-function on_mcm_init()
+function on_mcm_load()
     -- Iterate all registered MCM categories
     -- For each category_id NOT in WHITELIST:
     --   Set category visibility = false (UI-only)
@@ -64,10 +64,10 @@ end
 
 ### Mechanism details
 
-1. **Hook timing**: `on_mcm_init` fires after MCM registers all categories → F6 iterates and hides non-whitelisted.
+1. **Hook timing**: `on_mcm_load` fires after MCM registers all categories → F6 iterates and hides non-whitelisted.
 2. **UI-only**: hiding sets `visible = false` on MCM category node. Config registration remains intact.
 3. **Advanced toggle**: `advanced` category contains boolean toggle `restore_anomaly_ui`. When `true` → all categories restored to visible.
-4. **Pure Lua**: no DLTX file is used for MCM hiding. DLTX patches are parsed once at load time and cannot be dynamically toggled at runtime. The Lua `on_mcm_init` callback handles both hiding and restoring, enabling the Advanced toggle to work correctly.
+4. **Pure Lua**: no DLTX file is used for MCM hiding. DLTX patches are parsed once at load time and cannot be dynamically toggled at runtime. The Lua `on_mcm_load` callback handles both hiding and restoring, enabling the Advanced toggle to work correctly.
 
 ---
 
